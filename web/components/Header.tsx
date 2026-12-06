@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { dicts, catHref, homeHref, type Lang } from "@/lib/i18n";
 import { categories, ETSY_SHOP, type Category } from "@/lib/products";
+import { CartButton, CartDrawer } from "./cart";
 
 // Announcement band that drifts slowly, then the sticky header that tightens on scroll.
 export function Header({ lang, current, altHref }: { lang: Lang; current?: Category; altHref: string }) {
@@ -55,9 +56,11 @@ export function Header({ lang, current, altHref }: { lang: Lang; current?: Categ
             <a className="btn btn-primary" href={ETSY_SHOP}>
               {d.shopOnEtsy}
             </a>
+            <CartButton lang={lang} />
           </div>
         </div>
       </header>
+      <CartDrawer lang={lang} />
     </>
   );
 }

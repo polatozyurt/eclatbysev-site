@@ -2,37 +2,41 @@
 
 import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { dicts, type Lang } from "@/lib/i18n";
 import { etsyListing, products, categories, type Category, type Product } from "@/lib/products";
 import { EASE } from "./motion";
+import { AddToBag } from "./cart";
 
 function Card({ p, lang, i }: { p: Product; lang: Lang; i: number }) {
   const d = dicts[lang];
+  const media = useRef<HTMLDivElement>(null);
   return (
-    <motion.a
+    <motion.div
       layout
       className="card"
-      href={etsyListing(p)}
       initial={{ opacity: 0, y: 32 }}
       whileInView={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.25 } }}
       viewport={{ once: true, margin: "0px 0px -8% 0px" }}
       transition={{ duration: 0.8, delay: (i % 4) * 0.08, ease: EASE, layout: { duration: 0.6, ease: EASE } }}
     >
-      <div className="media">
-        <Image src={`/img/${p.slug}.jpg`} alt={p.alt[lang]} fill sizes="(max-width:600px) 50vw, (max-width:1000px) 33vw, 25vw" />
-        {p.waterResistant && <span className="badge">{d.shop.water}</span>}
-      </div>
-      <div className="body">
-        <div className="cat">{d.catOne[p.category]}</div>
-        <h3>{p.name}</h3>
-        <div className="price">
-          €{p.price}
-          <small>{d.shop.view}</small>
+      <a className="card-link" href={etsyListing(p)}>
+        <div className="media" ref={media}>
+          <Image src={`/img/${p.slug}.jpg`} alt={p.alt[lang]} fill sizes="(max-width:600px) 50vw, (max-width:1000px) 33vw, 25vw" />
+          {p.waterResistant && <span className="badge">{d.shop.water}</span>}
         </div>
-      </div>
-    </motion.a>
+        <div className="body">
+          <div className="cat">{d.catOne[p.category]}</div>
+          <h3>{p.name}</h3>
+          <div className="price">
+            €{p.price}
+            <small>{d.shop.view}</small>
+          </div>
+        </div>
+      </a>
+      <AddToBag slug={p.slug} lang={lang} mediaRef={media} />
+    </motion.div>
   );
 }
 

@@ -1,0 +1,227 @@
+"use client";
+
+import Image from "next/image";
+import { motion } from "motion/react";
+import { useEffect, useState, type FormEvent } from "react";
+import { dicts, homeHref, type Lang } from "@/lib/i18n";
+import { ETSY_SHOP } from "@/lib/products";
+import { COUNTRIES, PAYMENT_KEY, eur, findProduct, shippingFor } from "@/lib/shop";
+import { useCart } from "./cart";
+import { EASE } from "./motion";
+
+type Form = { firstName: string; lastName: string; email: string; phone: string; street: string; postal: string; city: string; country: string };
+const EMPTY: Form = { firstName: "", lastName: "", email: "", phone: "", street: "", postal: "", city: "", country: "NL" };
+const FORM_KEY = "eclat-checkout-form";
+
+function Summary({ lang, country }: { lang: Lang; country: string }) {
+  const d = dicts[lang];
+  const { lines, subtotal } = useCart();
+  const ship = shippingFor(country);
+  return (
+    <aside className="summary">
+      <h2>{d.checkout.summary}</h2>
+      <ul className="lines">
+        {lines.map((l) => {
+          const p = findProduct(l.slug)!;
+          return (
+            <li key={l.slug}>
+              <div className="thumb"><Image src={`/img/${p.slug}.jpg`} alt="" fill sizes="72px" /></div>
+              <div className="info"><span className="cat">{d.catOne[p.category]}</span><b>{p.name}</b><span className="small">× {l.qty}</span></div>
+              <div className="end"><span>{eur(p.price * l.qty)}</span></div>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="row"><span>{d.cart.subtotal}</span><span>{eur(subtotal)}</span></div>
+      <div className="row"><span>{d.cart.shipping}</span><span>{ship === 0 ? (lang === "nl" ? "Gratis" : "Free") : eur(ship)}</span></div>
+      <div className="row total"><span>{d.cart.total}</span><b>{eur(subtotal + ship)}</b></div>
+      <p className="methods">{d.checkout.methods}</p>
+    </aside>
+  );
+}
+
+export function CheckoutForm({ lang }: { lang: Lang }) {
+  const d = dicts[lang];
+  const t = d.checkout;
+  const { enabled, lines } = useCart();
+  const [f, setF] = useState<Form>(EMPTY);
+  const [terms, setTerms] = useState(false);
+  const [errors, setErrors] = useState<Partial<Record<keyof Form | "terms", string>>>({});
+  const [alert, setAlert] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  // Remember what was typed, so a failed payment doesn't mean typing it all again.
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(FORM_KEY) ?? "null");
+      if (saved) setF({ ...EMPTY, ...saved });
+    } catch {}
+  }, []);
+  useEffect(() => {
+    try { sessionStorage.setItem(FORM_KEY, JSON.stringify(f)); } catch {}
+  }, [f]);
+
+  if (!enabled) {
+    return (
+      <div className="thanks">
+        <h1>{t.title}</h1>
+        <p>{t.errOff}</p>
+        <div className="ctas"><a className="btn btn-primary" href={ETSY_SHOP}>{d.shopOnEtsy}</a><a className="btn btn-quiet" href={homeHref(d)}>{t.back}</a></div>
+      </div>
+    );
+  }
+
+  const set = (k: keyof Form) => (e: { target: { value: string } }) => {
+    setF((x) => ({ ...x, [k]: e.target.value }));
+    setErrors((x) => ({ ...x, [k]: undefined }));
+  };
+
+  const validate = () => {
+    const e: typeof errors = {};
+    (["firstName", "lastName", "street", "postal", "city"] as const).forEach((k) => { if (!f[k].trim()) e[k] = t.errField; });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) e.email = t.errEmail;
+    if (!terms) e.terms = t.errTerms;
+    setErrors(e);
+    const first = Object.keys(e)[0];
+    if (first) document.getElementById(`f-${first}`)?.focus();
+    return !first;
+  };
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setAlert("");
+    if (!lines.length) return setAlert(t.errEmpty);
+    if (!validate()) return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/checkout/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lang, lines, customer: f, terms }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.checkoutUrl) {
+        setAlert(data.error === "off" ? t.errOff : t.errServer);
+        setBusy(false);
+        return;
+      }
+      try { localStorage.setItem(PAYMENT_KEY, JSON.stringify({ id: data.id, ref: data.ref })); } catch {}
+      location.href = data.checkoutUrl;
+    } catch {
+      setAlert(t.errServer);
+      setBusy(false);
+    }
+  };
+
+  const field = (k: keyof Form, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}, full = false) => (
+    <div className={`field${full ? " full" : ""}`}>
+      <label htmlFor={`f-${k}`}>{label}</label>
+      <input id={`f-${k}`} name={k} value={f[k]} onChange={set(k)} aria-invalid={!!errors[k]} aria-describedby={errors[k] ? `e-${k}` : undefined} {...props} />
+      {errors[k] && <span className="err" id={`e-${k}`}>{errors[k]}</span>}
+    </div>
+  );
+
+  return (
+    <div className="co">
+      <motion.form noValidate onSubmit={submit} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: EASE }}>
+        <p className="lede">{t.lede}</p>
+        <h1>{t.title}</h1>
+        {alert && <div className="alert" role="alert">{alert}</div>}
+        <fieldset>
+          <legend>{t.contact}</legend>
+          <div className="fields">
+            {field("firstName", t.firstName, { autoComplete: "given-name" })}
+            {field("lastName", t.lastName, { autoComplete: "family-name" })}
+            {field("email", t.email, { type: "email", autoComplete: "email", inputMode: "email" }, true)}
+            {field("phone", t.phone, { type: "tel", autoComplete: "tel" }, true)}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>{t.delivery}</legend>
+          <div className="fields">
+            {field("street", t.street, { autoComplete: "street-address" }, true)}
+            {field("postal", t.postal, { autoComplete: "postal-code" })}
+            {field("city", t.city, { autoComplete: "address-level2" })}
+            <div className="field full">
+              <label htmlFor="f-country">{t.country}</label>
+              <select id="f-country" value={f.country} onChange={set("country")} autoComplete="country">
+                {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c[lang]}</option>)}
+              </select>
+            </div>
+          </div>
+        </fieldset>
+        <label className="check">
+          <input id="f-terms" type="checkbox" checked={terms} onChange={(e) => { setTerms(e.target.checked); setErrors((x) => ({ ...x, terms: undefined })); }} aria-invalid={!!errors.terms} />
+          <span>{t.terms}</span>
+        </label>
+        {errors.terms && <span className="err">{errors.terms}</span>}
+        <button className="btn btn-primary wide" style={{ marginTop: 24 }} disabled={busy || !lines.length}>{busy ? t.paying : t.pay}</button>
+      </motion.form>
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.12, ease: EASE }}>
+        {lines.length ? <Summary lang={lang} country={f.country} /> : <div className="summary"><p>{t.errEmpty}</p><a className="btn btn-quiet" href={homeHref(d)}>{t.back}</a></div>}
+      </motion.div>
+    </div>
+  );
+}
+
+type State = "loading" | "paid" | "open" | "failed" | "unknown";
+
+export function Thanks({ lang }: { lang: Lang }) {
+  const d = dicts[lang];
+  const t = d.thanks;
+  const { clear } = useCart();
+  const [state, setState] = useState<State>("loading");
+  const [ref, setRef] = useState("");
+
+  useEffect(() => {
+    let saved: { id?: string; ref?: string } | null = null;
+    try { saved = JSON.parse(localStorage.getItem(PAYMENT_KEY) ?? "null"); } catch {}
+    const urlRef = new URLSearchParams(location.search).get("ref") ?? "";
+    if (!saved?.id || (urlRef && saved.ref !== urlRef)) { setState("unknown"); return; }
+    setRef(saved.ref ?? "");
+    let tries = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const check = async () => {
+      tries++;
+      const res = await fetch(`/api/checkout/status/?id=${encodeURIComponent(saved!.id!)}`).catch(() => null);
+      const data = res?.ok ? await res.json() : null;
+      const s = data?.status as string | undefined;
+      if (s === "paid" || s === "authorized") {
+        setState("paid");
+        clear();
+        try { sessionStorage.removeItem(FORM_KEY); } catch {}
+      } else if (s === "failed" || s === "canceled" || s === "expired") setState("failed");
+      else if (s === "open" || s === "pending") {
+        setState("open");
+        if (tries < 40) timer = setTimeout(check, 3000);
+      } else setState("unknown");
+    };
+    check();
+    return () => clearTimeout(timer);
+  }, [clear]);
+
+  const copy = { paid: [t.paid, t.paidText], open: [t.open, t.openText], failed: [t.failed, t.failedText], unknown: [t.unknown, t.unknownText], loading: ["", ""] }[state];
+  return (
+    <div className="thanks" aria-live="polite">
+      {state === "loading" ? (
+        <p>…</p>
+      ) : (
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: EASE }}>
+          {state === "paid" && (
+            <svg className="seal" viewBox="0 0 84 84" aria-hidden="true">
+              <motion.circle cx="42" cy="42" r="38" fill="none" stroke="currentColor" strokeWidth="1.5" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1, ease: EASE }} />
+              <motion.path d="M27 43l10 10 20-22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.6, delay: 0.8, ease: EASE }} />
+            </svg>
+          )}
+          {ref && <p className="ref">{t.order} {ref}</p>}
+          <h1>{copy[0]}</h1>
+          <p>{copy[1]}</p>
+          <div className="ctas">
+            {(state === "failed" || state === "unknown") && <a className="btn btn-primary" href={`${d.base}/checkout/`}>{t.tryAgain}</a>}
+            <a className="btn btn-quiet" href={homeHref(d)}>{t.home}</a>
+          </div>
+        </motion.div>
+      )}
+    </div>
+  );
+}
