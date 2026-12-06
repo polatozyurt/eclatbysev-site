@@ -75,7 +75,7 @@ const en = {
     empty: "Your bag is empty.", keep: "Keep browsing", remove: "Remove", qty: "Quantity",
     subtotal: "Subtotal", shipping: "Shipping", shipNote: "Free in the Netherlands, €9.95 elsewhere in the EU", total: "Total",
     checkout: "Checkout", preview: "Shop preview: payments are in test mode.",
-    orEtsy: "or order on Etsy",
+    orEtsy: "or order on Etsy", soldOut: "Sold out",
   },
   checkout: {
     title: "Checkout", lede: "Almost yours",
@@ -88,6 +88,7 @@ const en = {
     errEmpty: "Your bag is empty.", errField: "Please fill in this field.", errEmail: "Please enter a valid email address.",
     errTerms: "Please agree to the terms to continue.", errServer: "We couldn't start the payment. Please try again in a moment.",
     errOff: "Payments aren't switched on yet. Please order on Etsy for now.",
+    errStock: "Sorry, {name} just sold out. It has been taken out of your bag.",
     back: "Back to the shop",
   },
   thanks: {
@@ -193,7 +194,7 @@ const nl: Dict = {
     empty: "Je winkeltas is leeg.", keep: "Verder winkelen", remove: "Verwijder", qty: "Aantal",
     subtotal: "Subtotaal", shipping: "Verzending", shipNote: "Gratis in Nederland, €9,95 elders in de EU", total: "Totaal",
     checkout: "Afrekenen", preview: "Shopvoorbeeld: betalingen staan in testmodus.",
-    orEtsy: "of bestel op Etsy",
+    orEtsy: "of bestel op Etsy", soldOut: "Uitverkocht",
   },
   checkout: {
     title: "Afrekenen", lede: "Bijna van jou",
@@ -206,6 +207,7 @@ const nl: Dict = {
     errEmpty: "Je winkeltas is leeg.", errField: "Vul dit veld in.", errEmail: "Vul een geldig e-mailadres in.",
     errTerms: "Ga akkoord met de voorwaarden om verder te gaan.", errServer: "We konden de betaling niet starten. Probeer het zo nog eens.",
     errOff: "Betalen staat nog niet aan. Bestel voorlopig via Etsy.",
+    errStock: "Sorry, {name} is net uitverkocht. We hebben het uit je winkeltas gehaald.",
     back: "Terug naar de winkel",
   },
   thanks: {

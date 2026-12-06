@@ -37,8 +37,32 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
-export const createPayment = (body: unknown) => call<MolliePayment>("/payments", { method: "POST", body: JSON.stringify(body) });
+// Local development only: MOLLIE_API_KEY=test_dev_mock skips Mollie entirely.
+// "Paying" jumps straight to the thank-you page and the payment reads as paid,
+// so the order flow and the dashboard can be tried without a Mollie account.
+const MOCK = "test_dev_mock";
+const mock = () => process.env.NODE_ENV !== "production" && process.env.MOLLIE_API_KEY === MOCK;
 
-export const getPayment = (id: string) => call<MolliePayment>(`/payments/${encodeURIComponent(id)}`);
+export const mollieConfigured = () => {
+  const k = process.env.MOLLIE_API_KEY ?? "";
+  if (k === MOCK) return mock();
+  return !!k && (!k.startsWith("live_") || process.env.SHOP_LIVE === "1");
+};
+
+export const createPayment = (body: { redirectUrl: string; metadata: { ref: string }; amount: MolliePayment["amount"]; description: string } & Record<string, unknown>) => {
+  if (mock()) {
+    const id = `tr_devmock${body.metadata.ref.replace(/[^A-Za-z0-9]/g, "")}`;
+    return Promise.resolve<MolliePayment>({ id, status: "open", amount: body.amount, description: body.description, metadata: body.metadata, _links: { checkout: { href: body.redirectUrl } } });
+  }
+  return call<MolliePayment>("/payments", { method: "POST", body: JSON.stringify(body) });
+};
+
+export const getPayment = (id: string) => {
+  if (mock() && id.startsWith("tr_devmock")) {
+    const ref = `EBS-${id.slice("tr_devmock".length + 3)}`;
+    return Promise.resolve<MolliePayment>({ id, status: "paid", amount: { currency: "EUR", value: "0.00" }, description: "", metadata: { ref }, _links: {} });
+  }
+  return call<MolliePayment>(`/payments/${encodeURIComponent(id)}`);
+};
 
 export const isTestMode = () => !process.env.MOLLIE_API_KEY?.startsWith("live_");

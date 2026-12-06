@@ -118,6 +118,7 @@ header.scrolled .logo img{height:38px}
 .add{margin:0 16px 16px;min-height:44px;font:500 12px var(--sans);letter-spacing:.14em;text-transform:uppercase;background:transparent;color:var(--ink);border:1px solid var(--line-strong);border-radius:2px;cursor:pointer;transition:background .3s,color .3s,border-color .3s}
 .add:hover{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 .add.done{background:var(--gold);border-color:var(--gold);color:var(--on-gold)}
+.add:disabled{opacity:.5;cursor:default;background:transparent;color:var(--ink);border-color:var(--line-strong)}
 
 /* bag + drawer */
 .bag{position:relative;display:grid;place-items:center;width:44px;height:44px;background:none;border:0;color:var(--ink);cursor:pointer}

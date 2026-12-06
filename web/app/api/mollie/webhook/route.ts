@@ -1,8 +1,9 @@
 import { getPayment } from "@/lib/mollie";
+import { applyPaymentStatus } from "@/lib/orders";
 
 // Mollie posts `id=tr_…` here whenever a payment changes. We never trust the body:
-// the status is always fetched back from Mollie. Saving orders, stock and the
-// confirmation email hook in here in the next phase (admin dashboard).
+// the status is always fetched back from Mollie, then applied to the order
+// (paid: stock goes down, confirmation email goes out, exactly once).
 export async function POST(req: Request) {
   const form = await req.formData().catch(() => null);
   const id = String(form?.get("id") ?? "");
@@ -10,6 +11,7 @@ export async function POST(req: Request) {
   try {
     const p = await getPayment(id);
     console.log(`[mollie] ${p.metadata?.ref ?? "?"} ${p.id} ${p.status} ${p.amount.value} ${p.amount.currency}`);
+    await applyPaymentStatus(p.id, p.status);
     return new Response(null, { status: 200 });
   } catch (e) {
     console.error("[mollie webhook]", e);

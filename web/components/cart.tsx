@@ -9,6 +9,7 @@ import { EASE } from "./motion";
 
 type Cart = {
   enabled: boolean;
+  soldOut: Set<string>;
   lines: CartLine[];
   count: number;
   subtotal: number;
@@ -42,6 +43,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>([]);
   const [isOpen, setOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [soldOut, setSoldOut] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     // ?cart=1 turns the hidden shop on in this browser, ?cart=0 turns it off.
@@ -52,6 +54,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setLines(read<CartLine[]>(CART_KEY, []).filter((l) => findProduct(l.slug)));
     setLoaded(true);
   }, []);
+  useEffect(() => {
+    if (!enabled) return;
+    fetch("/api/stock/")
+      .then((r) => (r.ok ? r.json() : { soldOut: [] }))
+      .then((d: { soldOut: string[] }) => {
+        const gone = new Set(d.soldOut);
+        setSoldOut(gone);
+        setLines((ls) => ls.filter((l) => !gone.has(l.slug)));
+      })
+      .catch(() => {});
+  }, [enabled]);
   // Only persist once the saved cart has been read back, or the empty initial state would overwrite it.
   useEffect(() => {
     if (loaded) write(CART_KEY, lines);
@@ -74,8 +87,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Cart>(() => {
     const count = lines.reduce((a, l) => a + l.qty, 0);
     const subtotal = lines.reduce((a, l) => a + (findProduct(l.slug)?.price ?? 0) * l.qty, 0);
-    return { enabled, lines, count, subtotal, isOpen, setOpen, add, setQty, clear };
-  }, [enabled, lines, isOpen, add, setQty, clear]);
+    return { enabled, soldOut, lines, count, subtotal, isOpen, setOpen, add, setQty, clear };
+  }, [enabled, soldOut, lines, isOpen, add, setQty, clear]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -132,7 +145,7 @@ function fly(from: HTMLElement | null) {
 }
 
 export function AddToBag({ slug, lang, mediaRef }: { slug: string; lang: Lang; mediaRef: React.RefObject<HTMLElement | null> }) {
-  const { enabled, add } = useCart();
+  const { enabled, add, soldOut } = useCart();
   const [done, setDone] = useState(false);
   useEffect(() => {
     if (!done) return;
@@ -141,6 +154,7 @@ export function AddToBag({ slug, lang, mediaRef }: { slug: string; lang: Lang; m
   }, [done]);
   if (!enabled) return null;
   const d = dicts[lang].cart;
+  if (soldOut.has(slug)) return <button type="button" className="add" disabled>{d.soldOut}</button>;
   return (
     <button
       type="button"

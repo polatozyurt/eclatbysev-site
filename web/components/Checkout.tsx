@@ -43,7 +43,7 @@ function Summary({ lang, country }: { lang: Lang; country: string }) {
 export function CheckoutForm({ lang }: { lang: Lang }) {
   const d = dicts[lang];
   const t = d.checkout;
-  const { enabled, lines } = useCart();
+  const { enabled, lines, setQty } = useCart();
   const [f, setF] = useState<Form>(EMPTY);
   const [terms, setTerms] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<keyof Form | "terms", string>>>({});
@@ -51,15 +51,18 @@ export function CheckoutForm({ lang }: { lang: Lang }) {
   const [busy, setBusy] = useState(false);
 
   // Remember what was typed, so a failed payment doesn't mean typing it all again.
+  const [restored, setRestored] = useState(false);
   useEffect(() => {
     try {
       const saved = JSON.parse(sessionStorage.getItem(FORM_KEY) ?? "null");
       if (saved) setF({ ...EMPTY, ...saved });
     } catch {}
+    setRestored(true);
   }, []);
   useEffect(() => {
+    if (!restored) return;
     try { sessionStorage.setItem(FORM_KEY, JSON.stringify(f)); } catch {}
-  }, [f]);
+  }, [restored, f]);
 
   if (!enabled) {
     return (
@@ -100,6 +103,12 @@ export function CheckoutForm({ lang }: { lang: Lang }) {
         body: JSON.stringify({ lang, lines, customer: f, terms }),
       });
       const data = await res.json().catch(() => ({}));
+      if (data.error === "stock" && typeof data.slug === "string") {
+        setQty(data.slug, 0);
+        setAlert(t.errStock.replace("{name}", findProduct(data.slug)?.name ?? ""));
+        setBusy(false);
+        return;
+      }
       if (!res.ok || !data.checkoutUrl) {
         setAlert(data.error === "off" ? t.errOff : t.errServer);
         setBusy(false);
