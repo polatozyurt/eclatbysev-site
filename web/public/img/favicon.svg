@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <rect width="120" height="120" rx="24" fill="#2B211B"/>
+  <g fill="#D4B378" transform="translate(0 26)">
+    <path d="M35 66a25 25 0 0 1 50 0z"/>
+    <g id="r"><rect x="55.5" y="4" width="9" height="29" rx="4.5"/></g>
+    <use href="#r" transform="rotate(-60 60 66)"/>
+    <use href="#r" transform="rotate(-30 60 66)"/>
+    <use href="#r" transform="rotate(30 60 66)"/>
+    <use href="#r" transform="rotate(60 60 66)"/>
+  </g>
+</svg>

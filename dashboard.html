@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Éclat Mağaza Paneli</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm shop-keeper's ledger, elegant like the brand, fast like a tool
+   IDEA: a jeweller's order book: one place where Etsy and site orders land together
+   PICTURE: the revenue chart, two channels stacked, plus the live order list
+   COLOUR and TYPE: brand gold on warm white, espresso sidebar; Cormorant titles, Jost UI
+   LAYOUT: shop-manager style: left nav, views on hash, tables that stack on phones */
+:root{color-scheme:light dark;--bg:light-dark(#fbf9f5,#15120f);--card:light-dark(#fff,#1e1a16);--ink:light-dark(#1c1915,#efe8dd);--mute:light-dark(#6f665b,#a89d8f);--line:light-dark(#ebe4d8,#332c25);--gold:light-dark(#9a7631,#d4ad62);--site:light-dark(#b8913f,#d4ad62);--etsy:light-dark(#5b6b7a,#8fa3b5);--side:#1f1a14;--ok:light-dark(#2f6b47,#7fc59b);--warn:light-dark(#a2531c,#e9a26a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Jost,system-ui,sans-serif;overflow-x:clip}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+nav{background:var(--side);color:#e9dfcf;padding:22px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
+.logo{font:600 26px/1 "Cormorant Garamond",serif;color:#e2c27f;padding:0 10px 18px}
+.logo small{display:block;font:400 12px Jost;color:#a89d8f;margin-top:6px}
+nav a{color:inherit;text-decoration:none;padding:10px 12px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;min-height:44px}
+nav a:hover{background:#2c251d}nav a.on{background:#3a3025;color:#fff}
+nav a b{font-weight:500;background:#b8913f;color:#1f1a14;border-radius:99px;padding:0 8px;font-size:12px}
+.sync{margin-top:auto;font-size:13px;color:#a89d8f;padding:12px;border:1px solid #3a3025;border-radius:10px}
+.sync i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#7fc59b;margin-right:6px}
+main{padding:clamp(18px,3vw,36px);max-width:1240px}
+h1{font:600 clamp(30px,4vw,42px)/1.05 "Cormorant Garamond",serif;margin:0 0 4px;text-wrap:balance}
+h2{font:600 24px/1.1 "Cormorant Garamond",serif;margin:0 0 12px}
+.sub{color:var(--mute);margin:0 0 22px}
+.note{font-size:13px;color:var(--mute)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.kpi,.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.kpi span{font-size:13px;color:var(--mute)}.kpi strong{display:block;font:600 clamp(24px,3vw,32px)/1.1 "Cormorant Garamond",serif;margin:4px 0;white-space:nowrap}
+.up{color:var(--ok);font-size:13px}.down{color:var(--warn);font-size:13px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;margin-bottom:16px}
+.fig{position:relative;min-height:280px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--mute);margin-bottom:8px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+table{width:100%;border-collapse:collapse}th{font-weight:500;color:var(--mute);font-size:13px;text-align:start;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}td.n,th.n{text-align:end;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.ch{font-size:12px;font-weight:500;padding:2px 8px;border-radius:99px;white-space:nowrap;color:#fff}.ch.etsy{background:var(--etsy)}.ch.site{background:var(--site)}
+.st{font-size:13px;white-space:nowrap}.st::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--c)}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;display:flex}.bar span{display:block;height:100%}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+input,select,button{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px}
+button{cursor:pointer;font-size:14px;font-weight:500}button.pri{background:var(--gold);border-color:var(--gold);color:#fff}
+.seg button{border-radius:0;margin-left:-1px}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}.seg button.on{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.thumb{width:40px;height:40px;border-radius:8px;display:grid;place-items:center;flex:none}
+.prod{display:flex;gap:10px;align-items:center}
+.stock{width:76px;text-align:end}
+.toast{position:fixed;bottom:20px;right:20px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:10px;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none;max-width:320px}
+.toast.on{opacity:1;transform:none}
+.log li{padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;list-style:none}.log{padding:0;margin:0}
+.view{display:none}.view.on{display:block;animation:in .3s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.view.on{animation:none}.toast{transition:none}}
+.scroll{overflow-x:auto}
+@media(max-width:900px){.app{grid-template-columns:1fr}nav{position:sticky;height:auto;flex-direction:row;overflow-x:auto;padding:10px;z-index:5}.logo,.sync{display:none}nav a{flex:none}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="app">
+<nav>
+  <div class="logo">Éclat by Sev<small>Mağaza paneli</small></div>
+  <a href="#genel" data-v="genel">Genel bakış</a>
+  <a href="#siparisler" data-v="siparisler">Siparişler <b id="nNew"></b></a>
+  <a href="#urunler" data-v="urunler">Ürünler</a>
+  <a href="#istatistik" data-v="istatistik">İstatistikler</a>
+  <a href="#indirimler" data-v="indirimler">İndirimler</a>
+  <a href="#finans" data-v="finans">Finans</a>
+  <a href="#etsy" data-v="etsy">Etsy bağlantısı</a>
+  <div class="sync"><i></i>Etsy ile senkron<br><span id="lastSync">2 dk önce</span></div>
+</nav>
+<main>
+<p class="note">Prototip: tüm rakamlar örnek veridir. Ürün adları ve fiyatlar eclatbysev.com'dan alındı.</p>
+
+<section class="view" id="v-genel">
+  <h1>Son 30 günde €<span id="hRev"></span> satış, siparişlerin <span id="hSite"></span>'i kendi sitenden</h1>
+  <p class="sub">Etsy ve eclatbysev.com siparişleri tek listede.</p>
+  <div class="kpis" id="kpis"></div>
+  <div class="grid2">
+    <div class="card"><h2>Günlük ciro</h2>
+      <div class="legend"><span><i style="background:var(--site)"></i>Site</span><span><i style="background:var(--etsy)"></i>Etsy</span></div>
+      <div class="fig"><svg id="chart" role="img" aria-label="Son 30 günün günlük cirosu, kanala göre"></svg></div></div>
+    <div class="card"><h2>Hemen yapılacaklar</h2><ul class="log" id="todo"></ul></div>
+  </div>
+  <div class="card"><h2>Son siparişler</h2><div id="recent"></div></div>
+</section>
+
+<section class="view" id="v-siparisler">
+  <h1>Siparişler</h1><p class="sub">Durumu buradan değiştir. Etsy siparişlerinde kargo bilgisi Etsy'ye de gönderilir.</p>
+  <div class="tools">
+    <div class="seg" id="segCh"><button data-c="all" class="on">Tümü</button><button data-c="site">Site</button><button data-c="etsy">Etsy</button></div>
+    <select id="fSt" aria-label="Durum filtresi"><option value="">Tüm durumlar</option></select>
+    <input id="q" type="search" placeholder="Müşteri, sipariş no, ürün" aria-label="Siparişlerde ara">
+  </div>
+  <div class="card" id="orders"></div>
+</section>
+
+<section class="view" id="v-urunler">
+  <h1>Ürünler ve stok</h1><p class="sub">Stoğu bir yerde değiştir, Etsy'deki ilanla birlikte güncellensin.</p>
+  <div class="tools"><input id="qp" type="search" placeholder="Ürün ara" aria-label="Ürün ara"><select id="fCat" aria-label="Kategori"><option value="">Tüm kategoriler</option><option>Kolye</option><option>Küpe</option><option>Yüzük</option></select><button class="pri" id="addP">+ Yeni ürün</button></div>
+  <div class="card scroll" id="prods"></div>
+</section>
+
+<section class="view" id="v-istatistik">
+  <h1>En çok satanlar ve kanallar</h1><p class="sub">Hangi parça nerede satıyor. Son 30 gün.</p>
+  <div class="grid2"><div class="card"><h2>Ürüne göre ciro</h2><div id="top"></div></div>
+  <div class="card"><h2>Kategoriler</h2><div id="cats"></div><h2 style="margin-top:20px">Trafik kaynakları (site)</h2><div id="src"></div></div></div>
+</section>
+
+<section class="view" id="v-indirimler">
+  <h1>İndirim kodları</h1><p class="sub">Site kodları Mollie ödemesinde, Etsy kuponları Etsy'de geçerli.</p>
+  <div class="tools"><input id="dc" placeholder="Kod, örn. SPARKLE10" aria-label="Kod"><input id="dp" type="number" min="1" max="90" value="10" style="width:96px" aria-label="Yüzde"><button class="pri" id="addD">Kod oluştur</button></div>
+  <div class="card" id="disc"></div>
+</section>
+
+<section class="view" id="v-finans">
+  <h1>Finans</h1><p class="sub">Komisyonlar düşülmüş net tutar ve KDV (BTW) özeti.</p>
+  <div class="kpis" id="fin"></div>
+  <div class="card"><h2>Kanal bazında kesintiler</h2><div id="fees"></div><p class="note">Komisyon oranları yaklaşıktır, gerçek oranlar Mollie ve Etsy hesabından çekilecek.</p></div>
+</section>
+
+<section class="view" id="v-etsy">
+  <h1>Etsy bağlantısı</h1><p class="sub">Etsy Open API v3 ile mağaza: EclatbySev</p>
+  <div class="grid2"><div class="card"><h2>Neler senkron ediliyor</h2><table class="stack"><thead><tr><th>Veri</th><th>Yön</th><th>Sıklık</th></tr></thead><tbody id="syncT"></tbody></table>
+  <div class="tools" style="margin-top:14px"><button class="pri" id="syncNow">Şimdi senkron et</button></div></div>
+  <div class="card"><h2>Senkron günlüğü</h2><ul class="log" id="slog"></ul></div></div>
+</section>
+</main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=n=>'€'+n.toLocaleString('nl-NL',{minimumFractionDigits:0,maximumFractionDigits:0});
+const P=[['Sunburst Necklace','Kolye',55],['Crystal Chunky Hoops','Küpe',65],['Celestial Star Ring','Yüzük',45],['Flower Lariat Necklace','Kolye',55],['Crown Wrap Ring','Yüzük',45],['Sunburst Earrings','Küpe',55],['Heart Tennis Necklace','Kolye',70],['Pavé Open Band Ring','Yüzük',45],['Sculptural Drop Earrings','Küpe',65],['Baguette Crystal Necklace','Kolye',70],['Evil Eye Studs','Küpe',55],['Rainbow Gemstone Ring','Yüzük',40],['Disc Chain Necklace','Kolye',50],['Crystal Stud Earrings','Küpe',50],['Evil Eye Necklace','Kolye',55],['Everyday CZ Huggies','Küpe',50],['Geometric Tassel Necklace','Kolye',55],['Geometric Pendant Necklace','Kolye',55]]
+ .map((p,i)=>({id:i,name:p[0],cat:p[1],price:p[2],stock:[6,3,8,2,5,7,1,4,3,0,9,6,5,7,4,10,2,3][i],sold:0,on:true}));
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const names=['Julia de Vries','Emma Bakker','Sanne Visser','Lotte Jansen','Anouk Smit','Fleur Mulder','Marieke Bos','Noor de Boer','Sophie Peters','Isa Hendriks','Lena Schmidt','Chloé Martin','Eva Dekker','Femke Meijer','Laura Rossi'];
+const ST=[['yeni','Yeni, ödendi','var(--gold)'],['paket','Paketleniyor','var(--etsy)'],['kargo','Kargoda','#7d6bb0'],['teslim','Teslim edildi','var(--ok)'],['iade','İade','var(--warn)']];
+const stName=k=>ST.find(s=>s[0]===k);
+const today=new Date();today.setHours(12,0,0,0);
+const O=[];
+for(let i=0;i<46;i++){const d=new Date(today);d.setDate(d.getDate()-Math.floor(rnd()*30));const p=P[Math.floor(rnd()*P.length)];const q=rnd()<.15?2:1;const ch=rnd()<.42?'site':'etsy';const age=(today-d)/864e5;
+ const st=age<1.5?(rnd()<.6?'yeni':'paket'):age<4?'kargo':(rnd()<.04?'iade':'teslim');
+ O.push({no:(ch==='site'?'EBS-':'ETSY-')+(3100+i*7+Math.floor(rnd()*6)),d,ch,cust:names[Math.floor(rnd()*names.length)],p,q,total:p.price*q,st});p.sold+=q}
+O.sort((a,b)=>b.d-a.d);
+const fmtD=d=>d.toLocaleDateString('tr-TR',{day:'numeric',month:'short'});
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)};
+const chTag=c=>`<span class="ch ${c}">${c==='site'?'Site':'Etsy'}</span>`;
+const stTag=k=>{const s=stName(k);return `<span class="st" style="--c:${s[2]}">${s[1]}</span>`};
+
+function overview(){
+ const live=O.filter(o=>o.st!=='iade');const rev=live.reduce((a,o)=>a+o.total,0);const site=live.filter(o=>o.ch==='site');
+ $('#hRev').textContent=rev.toLocaleString('nl-NL');$('#hSite').textContent='%'+Math.round(site.length/live.length*100);
+ const k=[['Ciro',eur(rev),'+18% geçen aya göre','up'],['Sipariş',live.length,'+9 geçen aya göre','up'],['Ortalama sepet',eur(rev/live.length),'+€4','up'],['Site dönüşümü','%2,4','−0,3 puan','down']];
+ $('#kpis').innerHTML=k.map(x=>`<div class="kpi"><span>${x[0]}</span><strong>${x[1]}</strong><span class="${x[3]}">${x[2]}</span></div>`).join('');
+ const n=O.filter(o=>o.st==='yeni').length,pk=O.filter(o=>o.st==='paket').length,low=P.filter(p=>p.stock<=2);
+ $('#nNew').textContent=n||'';
+ $('#todo').innerHTML=[`<b>${n}</b> yeni sipariş paketlenmeyi bekliyor`,`<b>${pk}</b> paket için kargo etiketi bas`,`<b>${low.length}</b> üründe stok azaldı: ${low.map(p=>esc(p.name)).slice(0,3).join(', ')}`,`Etsy'de <b>2</b> okunmamış mesaj`,`Aralık KDV özeti hazır, muhasebeciye gönder`].map(t=>`<li>${t}</li>`).join('');
+ $('#recent').innerHTML=orderTable(O.slice(0,6),false)}
+
+let chW=0;
+function chart(){const s=$('#chart'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+ const days=[...Array(30)].map((_,i)=>{const d=new Date(today);d.setDate(d.getDate()-29+i);const k=d.toDateString();const f=c=>O.filter(o=>o.d.toDateString()===k&&o.ch===c&&o.st!=='iade').reduce((a,o)=>a+o.total,0);return {d,s:f('site'),e:f('etsy')}});
+ const max=Math.max(...days.map(x=>x.s+x.e),100);const top=Math.ceil(max/50)*50;const pl=44,pb=24,bw=(W-pl)/30;const y=v=>(H-pb)-(v/top)*(H-pb-8);
+ let g='';for(let t=0;t<=top;t+=top/2)g+=`<line x1="${pl}" x2="${W}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(t)+4}" text-anchor="end" font-size="11" fill="var(--mute)">€${t}</text>`;
+ days.forEach((x,i)=>{const X=pl+i*bw+bw*.15,w=bw*.7;g+=`<rect x="${X}" y="${y(x.e)}" width="${w}" height="${H-pb-y(x.e)}" fill="var(--etsy)" rx="2"><title>${fmtD(x.d)}: Etsy €${x.e}, Site €${x.s}</title></rect><rect x="${X}" y="${y(x.e+x.s)}" width="${w}" height="${y(x.e)-y(x.e+x.s)}" fill="var(--site)" rx="2"><title>${fmtD(x.d)}: Etsy €${x.e}, Site €${x.s}</title></rect>`;
+  if(i%(W<520?10:5)===0||i===29)g+=`<text x="${X+w/2}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mute)">${fmtD(x.d)}</text>`});
+ s.innerHTML=g}
+const ro=new ResizeObserver(()=>{const w=$('#chart').clientWidth;if(w!==chW){chW=w;chart()}});ro.observe($('#chart'));
+
+function orderTable(list,edit){if(!list.length)return '<p class="note">Bu filtreye uyan sipariş yok.</p>';
+ return `<table class="stack"><thead><tr><th>Sipariş</th><th>Tarih</th><th>Kanal</th><th>Müşteri</th><th>Ürün</th><th class="n">Tutar</th><th>Durum</th>${edit?'<th>İşlem</th>':''}</tr></thead><tbody>${list.map(o=>`<tr><td>${esc(o.no)}</td><td>${fmtD(o.d)}</td><td>${chTag(o.ch)}</td><td>${esc(o.cust)}</td><td>${esc(o.p.name)}${o.q>1?' ×'+o.q:''}</td><td class="n">${eur(o.total)}</td><td>${stTag(o.st)}</td>${edit?`<td>${nextBtn(o)}</td>`:''}</tr>`).join('')}</tbody></table>`}
+function nextBtn(o){const nx={yeni:['paket','Paketle'],paket:['kargo','Etiket bas, kargola'],kargo:['teslim','Teslim edildi']}[o.st];return nx?`<button data-no="${esc(o.no)}" data-to="${nx[0]}">${nx[1]}</button>`:''}
+let fCh='all';
+function orders(){const q=$('#q').value.toLowerCase(),st=$('#fSt').value;
+ const l=O.filter(o=>(fCh==='all'||o.ch===fCh)&&(!st||o.st===st)&&(!q||(o.no+o.cust+o.p.name).toLowerCase().includes(q)));
+ $('#orders').innerHTML=orderTable(l,true)}
+$('#fSt').innerHTML+=ST.map(s=>`<option value="${s[0]}">${s[1]}</option>`).join('');
+$('#segCh').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fCh=b.dataset.c;$('#segCh').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));orders()});
+$('#q').addEventListener('input',orders);$('#fSt').addEventListener('change',orders);
+$('#orders').addEventListener('click',e=>{const b=e.target.closest('button[data-no]');if(!b)return;const o=O.find(x=>x.no===b.dataset.no);o.st=b.dataset.to;orders();overview();
+ toast(o.st==='kargo'?(o.ch==='etsy'?'PostNL etiketi oluşturuldu, takip no Etsy\'ye gönderildi':'PostNL etiketi oluşturuldu, müşteriye takip e-postası gitti'):`${o.no}: ${stName(o.st)[1]}`)});
+
+const catCol={Kolye:'#b8913f',Küpe:'#8a7a63',Yüzük:'#5b6b7a'};
+function prods(){const q=$('#qp').value.toLowerCase(),c=$('#fCat').value;const l=P.filter(p=>(!c||p.cat===c)&&(!q||p.name.toLowerCase().includes(q)));
+ $('#prods').innerHTML=l.length?`<table class="stack"><thead><tr><th>Ürün</th><th>Kategori</th><th class="n">Fiyat</th><th class="n">Stok</th><th class="n">30 gün satış</th><th>Yayında</th></tr></thead><tbody>${l.map(p=>`<tr><td><div class="prod"><span class="thumb" style="background:${catCol[p.cat]}22"><svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="7" fill="none" stroke="${catCol[p.cat]}" stroke-width="2"/><circle cx="11" cy="4" r="2.4" fill="${catCol[p.cat]}"/></svg></span>${esc(p.name)}</div></td><td>${p.cat}</td><td class="n">${eur(p.price)}</td><td class="n"><input class="stock" type="number" min="0" value="${p.stock}" data-id="${p.id}" aria-label="${esc(p.name)} stok"> ${p.stock===0?'<span class="down">Tükendi</span>':p.stock<=2?'<span class="down">Az</span>':''}</td><td class="n">${p.sold}</td><td><label><input type="checkbox" data-on="${p.id}" ${p.on?'checked':''} style="min-height:0;width:18px;height:18px"> Site + Etsy</label></td></tr>`).join('')}</tbody></table>`:'<p class="note">Ürün bulunamadı.</p>'}
+$('#qp').addEventListener('input',prods);$('#fCat').addEventListener('change',prods);
+$('#prods').addEventListener('change',e=>{const t=e.target;if(t.dataset.id){const p=P[t.dataset.id];p.stock=Math.max(0,+t.value||0);prods();overview();addLog(`Stok güncellendi: ${p.name} → ${p.stock} (Etsy ilanı da güncellendi)`);toast(`${p.name}: stok ${p.stock}, Etsy'ye gönderildi`)}
+ if(t.dataset.on){const p=P[t.dataset.on];p.on=t.checked;addLog(`${p.name} ${p.on?'yayına alındı':'yayından kaldırıldı'} (site + Etsy)`);toast(`${p.name} ${p.on?'yayında':'yayından kaldırıldı'}`)}});
+$('#addP').addEventListener('click',()=>toast('Yeni ürün formu: fotoğraf, fiyat, stok. Kaydedince Etsy\'de taslak ilan açılır'));
+
+const rows=(arr,col)=>arr.map(([l,v,max,c])=>`<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(l)}</span><span class="n" style="white-space:nowrap">${col(v)}</span></div><div class="bar"><span style="width:${v/max*100}%;background:${c||'var(--gold)'}"></span></div></div>`).join('');
+function stats(){const live=O.filter(o=>o.st!=='iade');const by=P.map(p=>{const s=live.filter(o=>o.p===p&&o.ch==='site').reduce((a,o)=>a+o.total,0),e=live.filter(o=>o.p===p&&o.ch==='etsy').reduce((a,o)=>a+o.total,0);return {p,s,e,t:s+e}}).sort((a,b)=>b.t-a.t).slice(0,8);const mx=by[0].t||1;
+ $('#top').innerHTML=by.map(x=>`<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(x.p.name)}</span><span style="white-space:nowrap">${eur(x.t)}</span></div><div class="bar"><span style="width:${x.s/mx*100}%;background:var(--site)"></span><span style="width:${x.e/mx*100}%;background:var(--etsy)"></span></div></div>`).join('')+'<div class="legend"><span><i style="background:var(--site)"></i>Site</span><span><i style="background:var(--etsy)"></i>Etsy</span></div>';
+ const cs=['Kolye','Küpe','Yüzük'].map(c=>[c,live.filter(o=>o.p.cat===c).reduce((a,o)=>a+o.total,0)]);const cm=Math.max(...cs.map(c=>c[1]));
+ $('#cats').innerHTML=rows(cs.map(c=>[c[0],c[1],cm,catCol[c[0]]]),eur);
+ $('#src').innerHTML=rows([['Instagram',46,46],['Doğrudan',24,46],['Google',19,46],['Pinterest',11,46]],v=>'%'+v)}
+
+const D=[{c:'WELCOME10',p:10,ch:'site',u:14},{c:'GREYDAYS',p:15,ch:'site',u:6},{c:'ETSYGIFT',p:10,ch:'etsy',u:9}];
+function disc(){$('#disc').innerHTML=`<table class="stack"><thead><tr><th>Kod</th><th>İndirim</th><th>Kanal</th><th class="n">Kullanım</th><th></th></tr></thead><tbody>${D.map((d,i)=>`<tr><td><b>${esc(d.c)}</b></td><td>%${d.p}</td><td>${chTag(d.ch)}</td><td class="n">${d.u}</td><td><button data-del="${i}">Sil</button></td></tr>`).join('')}</tbody></table>`}
+$('#addD').addEventListener('click',()=>{const c=$('#dc').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,''),p=Math.min(90,Math.max(1,+$('#dp').value||10));if(!c)return toast('Önce bir kod yaz');if(D.some(d=>d.c===c))return toast('Bu kod zaten var');D.unshift({c,p,ch:'site',u:0});$('#dc').value='';disc();toast(`${c} oluşturuldu, %${p} indirim`)});
+$('#disc').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const d=D.splice(+b.dataset.del,1)[0];disc();toast(`${d.c} silindi`)});
+
+function fin(){const live=O.filter(o=>o.st!=='iade');const s=live.filter(o=>o.ch==='site').reduce((a,o)=>a+o.total,0),e=live.filter(o=>o.ch==='etsy').reduce((a,o)=>a+o.total,0);
+ const fs=Math.round(s*.018+live.filter(o=>o.ch==='site').length*.29),fe=Math.round(e*.095+live.filter(o=>o.ch==='etsy').length*.2);const btw=Math.round((s+e)/1.21*.21);
+ $('#fin').innerHTML=[['Brüt satış',eur(s+e)],['Kesintiler',eur(fs+fe)],['Net',eur(s+e-fs-fe)],['KDV (BTW %21, dahil)',eur(btw)]].map(x=>`<div class="kpi"><span>${x[0]}</span><strong>${x[1]}</strong></div>`).join('');
+ $('#fees').innerHTML=`<table class="stack"><thead><tr><th>Kanal</th><th class="n">Brüt</th><th>Kesinti türü</th><th class="n">Kesinti</th><th class="n">Net</th></tr></thead><tbody><tr><td>${chTag('site')}</td><td class="n">${eur(s)}</td><td>Mollie (iDEAL, kart)</td><td class="n">${eur(fs)}</td><td class="n">${eur(s-fs)}</td></tr><tr><td>${chTag('etsy')}</td><td class="n">${eur(e)}</td><td>İşlem, ödeme ve ilan ücretleri</td><td class="n">${eur(fe)}</td><td class="n">${eur(e-fe)}</td></tr></tbody></table>`}
+
+$('#syncT').innerHTML=[['Yeni Etsy siparişleri','Etsy → Panel','5 dakikada bir'],['Stok miktarı','Panel ⇄ Etsy','Anında'],['Kargo takip no','Panel → Etsy','Anında'],['Fiyat, başlık, fotoğraf','Panel → Etsy','Kaydedince'],['Etsy yorumları','Etsy → Site','Günde bir']].map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+const L=['3 yeni Etsy siparişi alındı','Stok eşitlendi: 18 ilan, çakışma yok','Takip no gönderildi: ETSY-3204','Etsy yorumu siteye eklendi (5 yıldız)'];
+function addLog(m){L.unshift(m);if(L.length>12)L.pop();$('#slog').innerHTML=L.map((t,i)=>`<li>${esc(t)} <span class="note">· ${i===0?'şimdi':i*7+' dk önce'}</span></li>`).join('')}
+addLog('Panel açıldı, Etsy bağlantısı aktif');
+$('#syncNow').addEventListener('click',()=>{addLog('Elle senkron: 18 ilan, 0 yeni sipariş');$('#lastSync').textContent='şimdi';toast('Etsy ile senkron tamam')});
+
+const views=['genel','siparisler','urunler','istatistik','indirimler','finans','etsy'];
+function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'genel';
+ document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
+ ({genel:()=>{overview();chW=0;requestAnimationFrame(chart)},siparisler:orders,urunler:prods,istatistik:stats,indirimler:disc,finans:fin,etsy:()=>{}})[v]()}
+addEventListener('hashchange',route);overview();route();
+}
+</script>
+</body>
+</html>
