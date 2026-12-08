@@ -69,6 +69,7 @@ const en = {
     about: "Timeless and elegant gold plated jewelry for everyday chic. Utrecht, the Netherlands.",
     shop: "Shop", allEtsy: "All on Etsy", brand: "Brand", gifting: "Gifting", shipping: "Shipping & returns", terms: "Terms & conditions", privacy: "Privacy policy", follow: "Follow",
     legal: "Orders, payment and returns are handled securely by Etsy.",
+    legalOpen: "Secure payments by Mollie: iDEAL, card and Bancontact.",
   },
   cart: {
     add: "Add to bag", added: "Added", bag: "Your bag", open: "Open bag", close: "Close bag",
@@ -188,6 +189,7 @@ const nl: Dict = {
     about: "Tijdloze en elegante goud vergulde sieraden voor elke dag. Utrecht, Nederland.",
     shop: "Shop", allEtsy: "Alles op Etsy", brand: "Merk", gifting: "Cadeaus", shipping: "Verzending & retour", terms: "Algemene voorwaarden", privacy: "Privacybeleid", follow: "Volgen",
     legal: "Bestellingen, betaling en retouren worden veilig afgehandeld door Etsy.",
+    legalOpen: "Veilig betalen via Mollie: iDEAL, creditcard en Bancontact.",
   },
   cart: {
     add: "In winkeltas", added: "Toegevoegd", bag: "Je winkeltas", open: "Open winkeltas", close: "Sluit winkeltas",
