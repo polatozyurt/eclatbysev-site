@@ -67,7 +67,7 @@ const en = {
   ig: { title: "Follow the *sparkle*", text: "New pieces, styling ideas and behind-the-scenes from Utrecht, first on Instagram." },
   footer: {
     about: "Timeless and elegant gold plated jewelry for everyday chic. Utrecht, the Netherlands.",
-    shop: "Shop", allEtsy: "All on Etsy", brand: "Brand", gifting: "Gifting", shipping: "Shipping & returns", follow: "Follow",
+    shop: "Shop", allEtsy: "All on Etsy", brand: "Brand", gifting: "Gifting", shipping: "Shipping & returns", terms: "Terms & conditions", privacy: "Privacy policy", follow: "Follow",
     legal: "Orders, payment and returns are handled securely by Etsy.",
   },
   cart: {
@@ -82,7 +82,7 @@ const en = {
     contact: "Contact", delivery: "Delivery address", summary: "Your order",
     firstName: "First name", lastName: "Last name", email: "Email", phone: "Phone (optional)",
     street: "Street and house number", postal: "Postal code", city: "City", country: "Country",
-    terms: "I agree to the terms and the 14-day right of withdrawal.",
+    terms: "I agree to the {terms} and the 14-day right of withdrawal.", termsLink: "terms & conditions",
     pay: "Continue to payment", paying: "One moment…",
     methods: "iDEAL, card, Bancontact and more, securely through Mollie.",
     errEmpty: "Your bag is empty.", errField: "Please fill in this field.", errEmail: "Please enter a valid email address.",
@@ -186,7 +186,7 @@ const nl: Dict = {
   ig: { title: "Volg de *glans*", text: "Nieuwe sieraden, stylingideeën en een kijkje achter de schermen in Utrecht, als eerste op Instagram." },
   footer: {
     about: "Tijdloze en elegante goud vergulde sieraden voor elke dag. Utrecht, Nederland.",
-    shop: "Shop", allEtsy: "Alles op Etsy", brand: "Merk", gifting: "Cadeaus", shipping: "Verzending & retour", follow: "Volgen",
+    shop: "Shop", allEtsy: "Alles op Etsy", brand: "Merk", gifting: "Cadeaus", shipping: "Verzending & retour", terms: "Algemene voorwaarden", privacy: "Privacybeleid", follow: "Volgen",
     legal: "Bestellingen, betaling en retouren worden veilig afgehandeld door Etsy.",
   },
   cart: {
@@ -201,7 +201,7 @@ const nl: Dict = {
     contact: "Contactgegevens", delivery: "Bezorgadres", summary: "Je bestelling",
     firstName: "Voornaam", lastName: "Achternaam", email: "E-mail", phone: "Telefoon (optioneel)",
     street: "Straat en huisnummer", postal: "Postcode", city: "Plaats", country: "Land",
-    terms: "Ik ga akkoord met de voorwaarden en het herroepingsrecht van 14 dagen.",
+    terms: "Ik ga akkoord met de {terms} en het herroepingsrecht van 14 dagen.", termsLink: "algemene voorwaarden",
     pay: "Verder naar betalen", paying: "Een moment…",
     methods: "iDEAL, creditcard, Bancontact en meer, veilig via Mollie.",
     errEmpty: "Je winkeltas is leeg.", errField: "Vul dit veld in.", errEmail: "Vul een geldig e-mailadres in.",

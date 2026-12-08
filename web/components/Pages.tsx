@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { dicts, catHref, homeHref, SITE, type Lang } from "@/lib/i18n";
-import { categories, ETSY_SHOP, products, type Category } from "@/lib/products";
+import { categories, ETSY_SHOP, INSTAGRAM, products, type Category } from "@/lib/products";
 import { Accent } from "./Accent";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
@@ -43,13 +43,39 @@ export function categoryMetadata(lang: Lang, c: Category): Metadata {
       canonical: `${SITE}${catHref(d, c)}`,
       languages: { en: `${SITE}${catHref(dicts.en, c)}`, nl: `${SITE}${catHref(dicts.nl, c)}`, "x-default": `${SITE}${catHref(dicts.en, c)}` },
     },
+    openGraph: {
+      type: "website",
+      siteName: "Éclat by Sev",
+      title: t.title,
+      description: t.description,
+      url: `${SITE}${catHref(d, c)}`,
+      images: [{ url: `${SITE}/img/${products.find((p) => p.category === c)?.slug}.jpg` }],
+      locale: lang === "en" ? "en_GB" : "nl_NL",
+    },
+    twitter: { card: "summary_large_image" },
   };
 }
 
 export function HomePage({ lang }: { lang: Lang }) {
   const d = dicts[lang];
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": `${SITE}/#org`,
+        name: "Éclat by Sev",
+        url: SITE,
+        logo: `${SITE}/img/logo.png`,
+        email: "info@eclatbysev.com",
+        sameAs: [INSTAGRAM, ETSY_SHOP],
+      },
+      { "@type": "WebSite", "@id": `${SITE}/#site`, url: SITE, name: "Éclat by Sev", publisher: { "@id": `${SITE}/#org` }, inLanguage: ["en", "nl"] },
+    ],
+  };
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <Header lang={lang} altHref={homeHref(dicts[other(lang)])} />
       <main id="top">
         <Hero lang={lang} />

@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { dicts, catHref, homeHref, type Lang } from "@/lib/i18n";
+import { legalHref } from "@/lib/legal";
 import { categories, ETSY_SHOP, INSTAGRAM } from "@/lib/products";
 
 export function Footer({ lang }: { lang: Lang }) {
@@ -29,7 +30,9 @@ export function Footer({ lang }: { lang: Lang }) {
             <ul>
               <li><a href={`${homeHref(d)}#story`}>{d.nav.story}</a></li>
               <li><a href={`${homeHref(d)}#gifting`}>{f.gifting}</a></li>
-              <li><a href={`${ETSY_SHOP}#policies`}>{f.shipping}</a></li>
+              <li><a href={legalHref(lang, "shipping")}>{f.shipping}</a></li>
+              <li><a href={legalHref(lang, "terms")}>{f.terms}</a></li>
+              <li><a href={legalHref(lang, "privacy")}>{f.privacy}</a></li>
             </ul>
           </div>
           <div>
