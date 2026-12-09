@@ -13,7 +13,7 @@ export default async function Login() {
         {adminConfigured() ? (
           <LoginForm />
         ) : (
-          <p>Panel şifresi henüz ayarlanmadı. Vercel&apos;de <b>ADMIN_PASSWORD</b> ortam değişkenine en az 10 karakterlik bir şifre ekleyip yeniden yayınla.</p>
+          <p>Panel şifresi henüz ayarlanmadı. Cloudflare&apos;de <b>ADMIN_PASSWORD</b> ortam değişkenine en az 10 karakterlik bir şifre ekleyip yeniden yayınla.</p>
         )}
       </div>
     </div>

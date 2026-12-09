@@ -23,3 +23,5 @@ jobs:
       - run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: "1"
+      - name: Cloudflare Worker bundle
+        run: npx opennextjs-cloudflare build

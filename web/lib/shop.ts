@@ -52,7 +52,7 @@ export function priceCart(lines: unknown): { items: { p: Product; qty: number; t
 
 // The cart stays hidden from visitors until the shop opens. Visit any page with
 // ?cart=1 to switch it on in your own browser (?cart=0 switches it off), or set
-// NEXT_PUBLIC_SHOP_OPEN=1 on Vercel to open it for everyone.
+// NEXT_PUBLIC_SHOP_OPEN=1 in Cloudflare (build variable) to open it for everyone.
 export const SHOP_OPEN = process.env.NEXT_PUBLIC_SHOP_OPEN === "1";
 export const PREVIEW_KEY = "eclat-cart-preview";
 export const CART_KEY = "eclat-cart";
