@@ -4,7 +4,7 @@ import { eur } from "./shop";
 import type { Order } from "./orders";
 
 // Customer emails go out through Resend (https://resend.com/docs/api-reference/emails/send-email).
-// RESEND_API_KEY is set in Vercel; without it, emails are skipped and logged.
+// RESEND_API_KEY is a Cloudflare secret; without it, emails are skipped and logged.
 // MAIL_FROM must be on a domain verified in Resend. ADMIN_EMAIL (optional)
 // gets a short notice for every paid order.
 

@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "eclatbysev",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "images": { "binding": "IMAGES" },
+  "observability": { "enabled": true }
+  // Secrets (DATABASE_URL, ADMIN_PASSWORD, MOLLIE_API_KEY, RESEND_API_KEY...) are set in the
+  // Cloudflare dashboard, never here. Public build-time values live in .env.production.
+}
