@@ -1,5 +1,6 @@
 import { adminConfigured, requireAdmin } from "@/lib/admin-auth";
 import { mailConfigured } from "@/lib/email";
+import { envProblems } from "@/lib/security";
 import { SHOP_OPEN } from "@/lib/shop";
 
 export const metadata = { title: "Bağlantılar" };
@@ -24,6 +25,9 @@ export default async function Settings() {
     ["Sepet sitede görünür", SHOP_OPEN ? true : "warn", SHOP_OPEN ? "Herkese açık" : "Gizli (sadece ?cart=1 ile)",
       "Yasal sayfalar hazır olunca NEXT_PUBLIC_SHOP_OPEN=1."],
     ["Panel şifresi", adminConfigured(), adminConfigured() ? "Ayarlı" : "Yok", "ADMIN_PASSWORD, en az 10 karakter. Değiştirince tüm oturumlar kapanır."],
+    ["Ortam değişkenleri kontrolü", envProblems().length ? "warn" : true,
+      envProblems().length ? envProblems().map((x) => `${x.name}: ${x.problem}`).join(" · ") : "Sorun yok",
+      "Eksik ya da hatalı ayar varsa ödeme güvenli şekilde kapalı kalır."],
     ["Etsy", false, "Bağlı değil", "Etsy geliştirici uygulaması onaylanınca: siparişleri çekme, stok ve takip numarası eşitleme."],
   ];
   return (

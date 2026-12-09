@@ -52,6 +52,11 @@ create table if not exists login_attempts (
   ip text not null,
   at timestamptz not null default now()
 );
+create table if not exists rate_hits (
+  key text not null,
+  at timestamptz not null default now()
+);
+create index if not exists rate_hits_key on rate_hits (key, at);
 `;
 
 let ready: Promise<Query> | null = null;

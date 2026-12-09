@@ -1,5 +1,6 @@
 import "server-only";
 import { logEvent, sql } from "./db";
+import { security } from "./security";
 import { sendOrderConfirmation, sendOwnerNotice } from "./email";
 import { findProduct } from "./shop";
 import type { Lang } from "./i18n";
@@ -96,8 +97,19 @@ export async function unavailable(items: { slug: string; qty: number }[]) {
 
 // Called from the Mollie webhook (and the status poll) with the status Mollie reports.
 // Every step is guarded by the order's current status, so repeats do nothing.
-export async function applyPaymentStatus(mollieId: string, status: string) {
+export async function applyPaymentStatus(mollieId: string, status: string, paid?: { amount: { currency: string; value: string }; ref?: string }) {
   if (status === "paid" || status === "authorized") {
+    // The money Mollie reports must match the order we priced ourselves.
+    const known = (await sql("select ref, total from orders where mollie_id = $1", [mollieId]))[0];
+    if (!known) {
+      await security(`Mollie ödemesi ${mollieId} hiçbir siparişle eşleşmiyor`);
+      return;
+    }
+    const devMock = process.env.NODE_ENV !== "production" && mollieId.startsWith("tr_devmock");
+    if (paid && !devMock && (paid.amount.currency !== "EUR" || Math.round(Number(paid.amount.value) * 100) !== Math.round(Number(known.total) * 100) || (paid.ref && paid.ref !== known.ref))) {
+      await security(`Ödeme tutarı uyuşmuyor: Mollie ${paid.amount.value} ${paid.amount.currency}, sipariş €${Number(known.total).toFixed(2)}. Sipariş ödendi sayılmadı`, String(known.ref));
+      return;
+    }
     const rows = await sql(
       `update orders set status = 'paid', paid_at = now(), updated_at = now()
        where mollie_id = $1 and status = any($2) returning *`,
