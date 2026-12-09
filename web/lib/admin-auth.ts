@@ -3,11 +3,14 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { sql } from "./db";
+import { clientIp as ipOf, security } from "./security";
 
-// One shared password (ADMIN_PASSWORD, set in Vercel). The session cookie is
+// One shared password (ADMIN_PASSWORD, a Cloudflare secret). The session cookie is
 // signed with a key derived from it, so changing the password logs everyone out.
 
-const COOKIE = "eclat_admin";
+// __Host- makes the browser accept the cookie only over HTTPS, for this exact host, with Path=/.
+const PROD = process.env.NODE_ENV === "production";
+const COOKIE = PROD ? "__Host-eclat_admin" : "eclat_admin";
 const DAYS = 14;
 const MAX_TRIES = 8; // per IP per 15 minutes
 
@@ -35,10 +38,7 @@ export async function requireAdmin() {
   if (!(await isAdmin())) redirect("/admin/login/");
 }
 
-async function clientIp() {
-  const h = await headers();
-  return (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || "local";
-}
+const clientIp = async () => ipOf(await headers());
 
 export type LoginResult = { error?: "off" | "wrong" | "locked" };
 
@@ -47,16 +47,21 @@ export async function login(input: string): Promise<LoginResult> {
   const ip = await clientIp();
   await sql("delete from login_attempts where at < now() - interval '1 day'");
   const [{ n }] = await sql("select count(*)::int as n from login_attempts where ip = $1 and at > now() - interval '15 minutes'", [ip]);
-  if (Number(n) >= MAX_TRIES) return { error: "locked" };
+  if (Number(n) >= MAX_TRIES) {
+    await security(`Panel girişi kilitli, çok fazla deneme (IP ${ip})`);
+    return { error: "locked" };
+  }
   if (!same(input, password())) {
     await sql("insert into login_attempts (ip) values ($1)", [ip]);
+    await security(`Panel girişi başarısız: yanlış şifre (IP ${ip}, deneme ${Number(n) + 1}/${MAX_TRIES})`);
     return { error: "wrong" };
   }
   await sql("delete from login_attempts where ip = $1", [ip]);
+  await security(`Panel girişi başarılı (IP ${ip})`);
   const exp = String(Date.now() + DAYS * 864e5);
   (await cookies()).set(COOKIE, `${exp}.${sign(exp)}`, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: PROD,
     sameSite: "strict",
     path: "/",
     maxAge: DAYS * 86400,

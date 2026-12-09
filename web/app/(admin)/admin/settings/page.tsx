@@ -1,5 +1,6 @@
 import { adminConfigured, requireAdmin } from "@/lib/admin-auth";
 import { mailConfigured } from "@/lib/email";
+import { envProblems } from "@/lib/security";
 import { SHOP_OPEN } from "@/lib/shop";
 
 export const metadata = { title: "Bağlantılar" };
@@ -13,7 +14,7 @@ export default async function Settings() {
   const rows: Row[] = [
     ["Veritabanı (Neon)", !!process.env.DATABASE_URL || process.env.NODE_ENV !== "production",
       process.env.DATABASE_URL ? "Bağlı" : process.env.NODE_ENV !== "production" ? "Yerel test veritabanı" : "Bağlı değil",
-      "Vercel → Storage → Neon, eclatbysev projesine bağla (DATABASE_URL kendiliğinden gelir)."],
+      "neon.com üzerinde bir proje aç, bağlantı adresini Cloudflare → eclatbysev → Settings → Variables and Secrets içine DATABASE_URL olarak ekle."],
     ["Mollie ödemeleri", key ? (live && process.env.SHOP_LIVE !== "1" ? "warn" : true) : false,
       !key ? "Anahtar yok" : live ? (process.env.SHOP_LIVE === "1" ? "Canlı" : "Canlı anahtar var ama SHOP_LIVE=1 değil, ödeme kapalı") : "Test modu",
       "MOLLIE_API_KEY: önce test_ anahtarı. Canlıya geçerken live_ anahtarı ve SHOP_LIVE=1."],
@@ -24,12 +25,15 @@ export default async function Settings() {
     ["Sepet sitede görünür", SHOP_OPEN ? true : "warn", SHOP_OPEN ? "Herkese açık" : "Gizli (sadece ?cart=1 ile)",
       "Yasal sayfalar hazır olunca NEXT_PUBLIC_SHOP_OPEN=1."],
     ["Panel şifresi", adminConfigured(), adminConfigured() ? "Ayarlı" : "Yok", "ADMIN_PASSWORD, en az 10 karakter. Değiştirince tüm oturumlar kapanır."],
+    ["Ortam değişkenleri kontrolü", envProblems().length ? "warn" : true,
+      envProblems().length ? envProblems().map((x) => `${x.name}: ${x.problem}`).join(" · ") : "Sorun yok",
+      "Eksik ya da hatalı ayar varsa ödeme güvenli şekilde kapalı kalır."],
     ["Etsy", false, "Bağlı değil", "Etsy geliştirici uygulaması onaylanınca: siparişleri çekme, stok ve takip numarası eşitleme."],
   ];
   return (
     <>
       <h1>Bağlantılar</h1>
-      <p className="sub">Hepsi Vercel → eclatbysev → Settings → Environment Variables üzerinden ayarlanır; değiştirdikten sonra yeniden yayınla.</p>
+      <p className="sub">Hepsi Cloudflare → Workers & Pages → eclatbysev → Settings → Variables and Secrets üzerinden ayarlanır; değiştirdikten sonra yeniden yayınla.</p>
       <div className="card">
         <table className="stack setup">
           <thead><tr><th>Bağlantı</th><th>Durum</th><th>Nasıl</th></tr></thead>

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { motion } from "motion/react";
-import { useEffect, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useState, type FormEvent } from "react";
 import { dicts, homeHref, type Lang } from "@/lib/i18n";
 import { ETSY_SHOP } from "@/lib/products";
 import { COUNTRIES, PAYMENT_KEY, eur, findProduct, shippingFor } from "@/lib/shop";
@@ -161,7 +161,11 @@ export function CheckoutForm({ lang }: { lang: Lang }) {
         </fieldset>
         <label className="check">
           <input id="f-terms" type="checkbox" checked={terms} onChange={(e) => { setTerms(e.target.checked); setErrors((x) => ({ ...x, terms: undefined })); }} aria-invalid={!!errors.terms} />
-          <span>{t.terms}</span>
+          <span>
+            {t.terms.split("{terms}").map((part, i, a) => (
+              <Fragment key={i}>{part}{i < a.length - 1 && <a href={lang === "en" ? "/terms/" : "/nl/voorwaarden/"} target="_blank" rel="noopener">{t.termsLink}</a>}</Fragment>
+            ))}
+          </span>
         </label>
         {errors.terms && <span className="err">{errors.terms}</span>}
         <button className="btn btn-primary wide" style={{ marginTop: 24 }} disabled={busy || !lines.length}>{busy ? t.paying : t.pay}</button>

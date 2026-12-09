@@ -42,3 +42,8 @@ next-env.d.ts
 
 # local dev database (PGlite)
 /.pglite
+
+# cloudflare
+/.open-next
+/.wrangler
+.dev.vars

@@ -1,7 +1,7 @@
 import "server-only";
 
 // Minimal Mollie Payments API client (https://docs.mollie.com/reference/create-payment).
-// MOLLIE_API_KEY lives only in Vercel's environment variables and web/.env.local.
+// MOLLIE_API_KEY lives only in Cloudflare's secrets and web/.env.local.
 // A live_ key is refused unless SHOP_LIVE=1, so test mode can't take real money by accident.
 
 const API = "https://api.mollie.com/v2";
