@@ -1,6 +1,7 @@
 import "server-only";
 import { logEvent, sql } from "./db";
 import { security } from "./security";
+import { redeemCoupon, releaseCoupon } from "./coupons";
 import { sendOrderConfirmation, sendOwnerNotice } from "./email";
 import { findProduct } from "./shop";
 import type { Lang } from "./i18n";
@@ -24,6 +25,9 @@ export type Order = {
   customer: Customer;
   items: Item[];
   subtotal: number;
+  discount: number;
+  couponCode: string | null;
+  customerId: number | null;
   shipping: number;
   total: number;
   carrier: string | null;
@@ -50,6 +54,9 @@ export function toOrder(r: Record<string, unknown>): Order {
     customer: json<Customer>(r.customer),
     items: json<Item[]>(r.items),
     subtotal: Number(r.subtotal),
+    discount: Number(r.discount ?? 0),
+    couponCode: (r.coupon_code as string) ?? null,
+    customerId: r.customer_id == null ? null : Number(r.customer_id),
     shipping: Number(r.shipping),
     total: Number(r.total),
     carrier: (r.carrier as string) ?? null,
@@ -68,10 +75,10 @@ export async function getOrder(ref: string) {
   return rows[0] ? toOrder(rows[0]) : null;
 }
 
-export async function createOrder(o: { ref: string; lang: Lang; customer: Customer; items: Item[]; subtotal: number; shipping: number; total: number }) {
+export async function createOrder(o: { ref: string; lang: Lang; customer: Customer; items: Item[]; subtotal: number; discount?: number; couponCode?: string | null; customerId?: number | null; shipping: number; total: number }) {
   await sql(
-    `insert into orders (ref, status, lang, customer, items, subtotal, shipping, total) values ($1, 'pending', $2, $3, $4, $5, $6, $7)`,
-    [o.ref, o.lang, JSON.stringify(o.customer), JSON.stringify(o.items), o.subtotal, o.shipping, o.total],
+    `insert into orders (ref, status, lang, customer, items, subtotal, discount, coupon_code, customer_id, shipping, total) values ($1, 'pending', $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+    [o.ref, o.lang, JSON.stringify(o.customer), JSON.stringify(o.items), o.subtotal, o.discount ?? 0, o.couponCode ?? null, o.customerId ?? null, o.shipping, o.total],
   );
 }
 
@@ -117,6 +124,7 @@ export async function applyPaymentStatus(mollieId: string, status: string, paid?
     );
     if (!rows[0]) return;
     const o = toOrder(rows[0]);
+    if (o.couponCode) await redeemCoupon(o.couponCode, o.ref).catch((e) => console.error("[coupon]", e));
     for (const i of o.items) {
       await sql("update stock set qty = greatest(qty - $2, 0), updated_at = now() where slug = $1 and qty is not null", [i.slug, i.qty]);
     }
@@ -128,7 +136,9 @@ export async function applyPaymentStatus(mollieId: string, status: string, paid?
     return;
   }
   if (status === "failed" || status === "canceled" || status === "expired") {
-    await sql("update orders set status = $2, updated_at = now() where mollie_id = $1 and status = 'pending'", [mollieId, status]);
+    const gone = await sql("update orders set status = $2, updated_at = now() where mollie_id = $1 and status = 'pending' returning ref, coupon_code", [mollieId, status]);
+    // An unpaid order gives its coupon back.
+    if (gone[0]?.coupon_code) await releaseCoupon(String(gone[0].ref)).catch((e) => console.error("[coupon]", e));
   }
 }
 

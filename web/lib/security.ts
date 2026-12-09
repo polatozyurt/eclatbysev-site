@@ -81,3 +81,21 @@ export function envBroken() {
   }
   return p.some((x) => x.fatal);
 }
+
+// Common start of every state-changing JSON route: same-origin, JSON, a per-IP rate limit and a size-limited body.
+// Returns the parsed body, or a Response to send straight back.
+export async function guardJson(req: Request, name: string, max: number, windowSec: number): Promise<Record<string, unknown> | Response> {
+  if (!sameOrigin(req)) {
+    await security(`${name} başka bir siteden çağrıldı (Origin ${req.headers.get("origin")})`);
+    return Response.json({ error: "forbidden" }, { status: 403 });
+  }
+  if (!(req.headers.get("content-type") ?? "").includes("application/json")) return Response.json({ error: "invalid" }, { status: 415 });
+  const ip = clientIp(req.headers);
+  if (await limited(`${name}:${ip}`, max, windowSec)) {
+    await security(`${name} istek sınırı aşıldı (IP ${ip})`);
+    return Response.json({ error: "slow down" }, { status: 429, headers: { "Retry-After": String(windowSec) } });
+  }
+  const body = await readJson(req, 10_000);
+  if (!body || typeof body !== "object" || Array.isArray(body)) return Response.json({ error: "invalid" }, { status: 400 });
+  return body as Record<string, unknown>;
+}

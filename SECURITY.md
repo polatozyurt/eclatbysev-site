@@ -1,6 +1,6 @@
 # Güvenlik raporu (Aralık 2026)
 
-Kapsam: `web/` (Next.js, Cloudflare Workers). Bu sitede kullanıcı hesabı, kurs, şifre sıfırlama ve dosya yükleme **yok**; o maddeler uygulanmadı.
+Kapsam: `web/` (Next.js, Cloudflare Workers). Dosya yükleme yok. Müşteri hesapları ve bülten sonradan eklendi, aşağıdaki "Müşteri hesapları ve bülten" bölümüne bakın.
 
 ## Eklenenler
 - Güvenlik başlıkları: HSTS (preload), CSP, X-Frame-Options DENY, nosniff, Referrer/Permissions-Policy, COOP. `/admin` ve `/api` önbelleğe alınmaz, panel `noindex`. Statik dosyalar için `public/_headers`.
@@ -11,6 +11,16 @@ Kapsam: `web/` (Next.js, Cloudflare Workers). Bu sitede kullanıcı hesabı, kur
 - Oturum çerezi: üretimde `__Host-` önekli, HttpOnly, Secure, SameSite=Strict.
 - Ortam değişkeni kontrolü (`lib/security.ts`): hatalıysa ödeme kapalı kalır, Ayarlar sayfasında görünür.
 - `X-Powered-By` kapalı, tarayıcı source map'i yok.
+
+## Müşteri hesapları ve bülten
+- Şifreler PBKDF2-SHA256 ile (Web Crypto, Workers'ta çalışır; Workers sınırı 100.000 tur), rastgele 16 baytlık tuzla hashlenir, düz şifre saklanmaz. En az 10 karakter. Hash biçimi parametre taşıdığı için ileride tur sayısı artırılabilir.
+- Oturum: 256 bitlik rastgele jeton, veritabanında yalnızca SHA-256'sı. Çerez `__Host-eclat_session`, HttpOnly, Secure, SameSite=Lax (e-postadaki bağlantıdan gelince oturum kaybolmasın diye Strict değil; yazma işlemleri Origin kontrolüyle korunur).
+- Giriş: IP başına 15 deneme/15 dk ve hesap başına 8 deneme/15 dk; bilinmeyen e-postada da aynı süre harcanır (zamanlama ile hesap tespiti yok); başarısız girişler güvenlik kaydında.
+- Şifre sıfırlama: tek kullanımlık, 1 saat geçerli, veritabanında yalnızca hash'i; yanıt her zaman aynı (hesap var mı yok mu belli olmaz); kullanılınca tüm oturumlar kapanır.
+- CSRF: tüm POST'larda Origin kontrolü + JSON content-type + istek sınırı (`guardJson`). Hesap silme şifre ister (KVKK/GDPR silme hakkı); siparişler yasal saklama için kalır ama hesaptan ayrılır.
+- Bülten: çift onay (adres onaylanana kadar kupon gitmez), onay ve çıkış bağlantıları yalnızca buton gösterir, işlemi POST yapar (posta tarayıcıları bağlantıyı açıp abone edemez), honeypot alanı, IP ve adres başına sınır, kayıtlı adrese tekrar kayıtta hiçbir şey gönderilmez. CSV dışa aktarma sadece yönetici oturumuyla, formül enjeksiyonuna karşı hücre öneklemeli ve güvenlik kaydına yazılır.
+- Kupon: indirim sunucuda hesaplanır, tarayıcıdan gelen tutar dikkate alınmaz; kod ödeme başlarken siparişe 2 saat rezerve edilir, ödenince kullanılmış sayılır, ödeme düşerse geri bırakılır (aynı kodla iki paralel sipariş olmaz).
+- Bilinen sınır: `ad+etiket@gmail.com` gibi takma adreslerle birden fazla kupon alınabilir; küçük bir mağaza için kabul edildi.
 
 ## Zaten doğru olanlar
 Parametreli sorgular, sunucuda fiyat hesabı (`priceCart`), admin sayfalarında ve Server Action'larda tek tek oturum kontrolü (Next Server Actions Origin kontrolü yapar), e-posta HTML kaçışı, JSON-LD kaçışı, tek paylaşılan şifre sabit zamanlı karşılaştırma ile (şifre saklanmıyor, bu yüzden hashleme gerekmez).

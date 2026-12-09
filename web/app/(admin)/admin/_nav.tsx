@@ -6,6 +6,7 @@ const LINKS = [
   ["/admin/", "Genel bakış"],
   ["/admin/orders/", "Siparişler"],
   ["/admin/products/", "Ürünler ve stok"],
+  ["/admin/newsletter/", "Bülten ve kupon"],
   ["/admin/settings/", "Bağlantılar"],
 ] as const;
 

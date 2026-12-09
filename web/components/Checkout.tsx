@@ -5,7 +5,10 @@ import { motion } from "motion/react";
 import { Fragment, useEffect, useState, type FormEvent } from "react";
 import { dicts, homeHref, type Lang } from "@/lib/i18n";
 import { ETSY_SHOP } from "@/lib/products";
+import { acct, fill } from "@/lib/account-i18n";
 import { COUNTRIES, PAYMENT_KEY, eur, findProduct, shippingFor } from "@/lib/shop";
+import { loadMe, post, type Addr, type Me } from "./Account";
+import { COUPON_KEY } from "./NewsletterPopup";
 import { useCart } from "./cart";
 import { EASE } from "./motion";
 
@@ -13,10 +16,11 @@ type Form = { firstName: string; lastName: string; email: string; phone: string;
 const EMPTY: Form = { firstName: "", lastName: "", email: "", phone: "", street: "", postal: "", city: "", country: "NL" };
 const FORM_KEY = "eclat-checkout-form";
 
-function Summary({ lang, country }: { lang: Lang; country: string }) {
+function Summary({ lang, country, coupon }: { lang: Lang; country: string; coupon: { code: string; percent: number } | null }) {
   const d = dicts[lang];
   const { lines, subtotal } = useCart();
   const ship = shippingFor(country);
+  const discount = coupon ? Math.round(subtotal * coupon.percent) / 100 : 0;
   return (
     <aside className="summary">
       <h2>{d.checkout.summary}</h2>
@@ -33,8 +37,9 @@ function Summary({ lang, country }: { lang: Lang; country: string }) {
         })}
       </ul>
       <div className="row"><span>{d.cart.subtotal}</span><span>{eur(subtotal)}</span></div>
+      {discount > 0 && <div className="row"><span>{acct[lang].co.discount} ({coupon!.code})</span><span>−{eur(discount)}</span></div>}
       <div className="row"><span>{d.cart.shipping}</span><span>{ship === 0 ? (lang === "nl" ? "Gratis" : "Free") : eur(ship)}</span></div>
-      <div className="row total"><span>{d.cart.total}</span><b>{eur(subtotal + ship)}</b></div>
+      <div className="row total"><span>{d.cart.total}</span><b>{eur(subtotal - discount + ship)}</b></div>
       <p className="methods">{d.checkout.methods}</p>
     </aside>
   );
@@ -49,6 +54,49 @@ export function CheckoutForm({ lang }: { lang: Lang }) {
   const [errors, setErrors] = useState<Partial<Record<keyof Form | "terms", string>>>({});
   const [alert, setAlert] = useState("");
   const [busy, setBusy] = useState(false);
+  const ac = acct[lang].co;
+  const [me, setMe] = useState<Me | null>(null);
+  const [saveAddr, setSaveAddr] = useState(false);
+  const [coupon, setCoupon] = useState<{ code: string; percent: number } | null>(null);
+  const [codeInput, setCodeInput] = useState("");
+  const [codeErr, setCodeErr] = useState("");
+
+  const applyCode = async (code: string) => {
+    setCodeErr("");
+    const r = await post("/api/coupon/", { code });
+    if (r.ok) { setCoupon({ code: String(r.data.code), percent: Number(r.data.percent) }); setCodeInput(""); }
+    else { setCoupon(null); setCodeErr(ac.errCode); }
+  };
+
+  // Logged in? Then prefill from the account. A code from the newsletter email is applied automatically.
+  useEffect(() => {
+    loadMe().then((m) => {
+      if (!m) return;
+      setMe(m);
+      const a = m.addresses.find((x) => x.isDefault) ?? m.addresses[0];
+      setF((x) => ({
+        ...x,
+        email: x.email || m.customer.email,
+        firstName: x.firstName || a?.firstName || m.customer.firstName,
+        lastName: x.lastName || a?.lastName || m.customer.lastName,
+        ...(a && !x.street ? { phone: a.phone, street: a.street, postal: a.postal, city: a.city, country: a.country } : {}),
+      }));
+    });
+    try {
+      const c = localStorage.getItem(COUPON_KEY);
+      if (c) post("/api/coupon/", { code: c }).then((r) => {
+        if (r.ok) setCoupon({ code: String(r.data.code), percent: Number(r.data.percent) });
+        else localStorage.removeItem(COUPON_KEY);
+      });
+    } catch {}
+  }, []);
+
+  const pick = (id: string) => {
+    const a = me?.addresses.find((x) => String(x.id) === id) as Addr | undefined;
+    if (!a) return;
+    setF((x) => ({ ...x, firstName: a.firstName, lastName: a.lastName, phone: a.phone, street: a.street, postal: a.postal, city: a.city, country: a.country }));
+    setSaveAddr(false);
+  };
 
   // Remember what was typed, so a failed payment doesn't mean typing it all again.
   const [restored, setRestored] = useState(false);
@@ -100,12 +148,19 @@ export function CheckoutForm({ lang }: { lang: Lang }) {
       const res = await fetch("/api/checkout/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lang, lines, customer: f, terms }),
+        body: JSON.stringify({ lang, lines, customer: f, terms, coupon: coupon?.code, saveAddress: !!me && saveAddr }),
       });
       const data = await res.json().catch(() => ({}));
       if (data.error === "stock" && typeof data.slug === "string") {
         setQty(data.slug, 0);
         setAlert(t.errStock.replace("{name}", findProduct(data.slug)?.name ?? ""));
+        setBusy(false);
+        return;
+      }
+      if (data.error === "coupon") {
+        setCoupon(null);
+        try { localStorage.removeItem(COUPON_KEY); } catch {}
+        setAlert(ac.errCode);
         setBusy(false);
         return;
       }
@@ -136,6 +191,9 @@ export function CheckoutForm({ lang }: { lang: Lang }) {
         <p className="lede">{t.lede}</p>
         <h1>{t.title}</h1>
         {alert && <div className="alert" role="alert">{alert}</div>}
+        <p className="small muted acct-line">
+          {me ? fill(ac.loggedAs, { email: me.customer.email }) : <a href={`${d.base}/account/`} target="_blank" rel="noopener">{ac.logIn}</a>}
+        </p>
         <fieldset>
           <legend>{t.contact}</legend>
           <div className="fields">
@@ -147,6 +205,15 @@ export function CheckoutForm({ lang }: { lang: Lang }) {
         </fieldset>
         <fieldset>
           <legend>{t.delivery}</legend>
+          {me && me.addresses.length > 0 && (
+            <div className="field" style={{ marginBottom: 14 }}>
+              <label htmlFor="f-saved">{ac.prefill}</label>
+              <select id="f-saved" defaultValue="" onChange={(e) => pick(e.target.value)}>
+                <option value="">{ac.newAddress}</option>
+                {me.addresses.map((a) => <option key={a.id} value={a.id}>{a.firstName} {a.lastName}, {a.street}, {a.city}</option>)}
+              </select>
+            </div>
+          )}
           <div className="fields">
             {field("street", t.street, { autoComplete: "street-address" }, true)}
             {field("postal", t.postal, { autoComplete: "postal-code" })}
@@ -158,6 +225,28 @@ export function CheckoutForm({ lang }: { lang: Lang }) {
               </select>
             </div>
           </div>
+        </fieldset>
+        {me && (
+          <label className="check" style={{ marginBottom: 14 }}>
+            <input type="checkbox" checked={saveAddr} onChange={(e) => setSaveAddr(e.target.checked)} />
+            <span>{ac.saveAddress}</span>
+          </label>
+        )}
+        <fieldset>
+          <legend>{ac.code}</legend>
+          {coupon ? (
+            <p className="coupon-on">{fill(ac.applied, { pct: coupon.percent })} <b>{coupon.code}</b> <button type="button" className="linklike" onClick={() => { setCoupon(null); try { localStorage.removeItem(COUPON_KEY); } catch {} }}>{ac.remove}</button></p>
+          ) : (
+            <div className="coupon-row">
+              <div className="field">
+                <label htmlFor="f-coupon" className="sr-only">{ac.code}</label>
+                <input id="f-coupon" value={codeInput} onChange={(e) => setCodeInput(e.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false} aria-invalid={!!codeErr}
+                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (codeInput.trim()) applyCode(codeInput); } }} />
+              </div>
+              <button type="button" className="btn btn-quiet" onClick={() => codeInput.trim() && applyCode(codeInput)}>{ac.apply}</button>
+            </div>
+          )}
+          {codeErr && <span className="err">{codeErr}</span>}
         </fieldset>
         <label className="check">
           <input id="f-terms" type="checkbox" checked={terms} onChange={(e) => { setTerms(e.target.checked); setErrors((x) => ({ ...x, terms: undefined })); }} aria-invalid={!!errors.terms} />
@@ -171,7 +260,7 @@ export function CheckoutForm({ lang }: { lang: Lang }) {
         <button className="btn btn-primary wide" style={{ marginTop: 24 }} disabled={busy || !lines.length}>{busy ? t.paying : t.pay}</button>
       </motion.form>
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.12, ease: EASE }}>
-        {lines.length ? <Summary lang={lang} country={f.country} /> : <div className="summary"><p>{t.errEmpty}</p><a className="btn btn-quiet" href={homeHref(d)}>{t.back}</a></div>}
+        {lines.length ? <Summary lang={lang} country={f.country} coupon={coupon} /> : <div className="summary"><p>{t.errEmpty}</p><a className="btn btn-quiet" href={homeHref(d)}>{t.back}</a></div>}
       </motion.div>
     </div>
   );

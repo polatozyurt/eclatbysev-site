@@ -7,6 +7,7 @@ import { logEvent, sql } from "@/lib/db";
 import { CARRIERS, sendOrderConfirmation, sendShippedEmail } from "@/lib/email";
 import { getOrder, toOrder, type Status } from "@/lib/orders";
 import { findProduct } from "@/lib/shop";
+import { saveNewsletterSettings } from "@/lib/coupons";
 
 // Every action checks the session itself: Server Actions are reachable by direct POST.
 
@@ -127,4 +128,17 @@ export async function stockAction(form: FormData) {
   await logEvent("stock", `${p.name}: stok ${qty ?? "sayılmıyor"}${active ? "" : ", satışa kapalı"}`);
   revalidatePath("/admin", "layout");
   redirect(`/admin/products/?ok=${encodeURIComponent(`${p.name} kaydedildi`)}#${slug}`);
+}
+
+export async function newsletterSettingsAction(form: FormData) {
+  await requireAdmin();
+  const percent = Math.floor(Number(s(form, "percent", 3)));
+  const delay = Math.floor(Number(s(form, "delay", 4)));
+  if (!(percent >= 1 && percent <= 50) || !(delay >= 3 && delay <= 120)) {
+    redirect(`/admin/newsletter/?ok=${encodeURIComponent("İndirim 1-50 arası, bekleme 3-120 sn arası olmalı: yapılamadı")}`);
+  }
+  await saveNewsletterSettings({ enabled: form.get("enabled") === "on", percent, delay });
+  await logEvent("settings", `Bülten ayarı: %${percent} kupon, ${delay} sn, ${form.get("enabled") === "on" ? "açık" : "kapalı"}`);
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/newsletter/?ok=${encodeURIComponent("Ayarlar kaydedildi (daha önce verilmiş kuponlar eski oranda kalır)")}`);
 }

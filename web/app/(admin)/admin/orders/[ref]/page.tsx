@@ -48,6 +48,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/ad
                     <td data-l="Toplam" className="n">{eur2(i.price * i.qty)}</td>
                   </tr>
                 ))}
+                {o.discount > 0 && <tr><td data-l="">Kupon {o.couponCode}</td><td /><td /><td data-l="İndirim" className="n">−{eur2(o.discount)}</td></tr>}
                 <tr><td data-l="">Kargo</td><td /><td /><td data-l="Kargo" className="n">{o.shipping ? eur2(o.shipping) : "Ücretsiz"}</td></tr>
                 <tr><td data-l=""><b>Toplam</b></td><td /><td /><td data-l="Toplam" className="n"><b>{eur2(o.total)}</b></td></tr>
               </tbody>
