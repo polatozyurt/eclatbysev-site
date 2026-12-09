@@ -4,7 +4,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { sql } from "./db";
 
-// One shared password (ADMIN_PASSWORD, set in Vercel). The session cookie is
+// One shared password (ADMIN_PASSWORD, a Cloudflare secret). The session cookie is
 // signed with a key derived from it, so changing the password logs everyone out.
 
 const COOKIE = "eclat_admin";
@@ -37,7 +37,7 @@ export async function requireAdmin() {
 
 async function clientIp() {
   const h = await headers();
-  return (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || "local";
+  return h.get("cf-connecting-ip") || (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || "local";
 }
 
 export type LoginResult = { error?: "off" | "wrong" | "locked" };

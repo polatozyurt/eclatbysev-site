@@ -1,7 +1,7 @@
 import "server-only";
 
 // Orders, stock and the activity log live in Postgres: Neon in production
-// (DATABASE_URL, set by Vercel's Neon integration). In local development
+// (DATABASE_URL, from Neon, set as a Cloudflare secret). In local development
 // without DATABASE_URL an in-process PGlite database stands in, so the shop
 // and the dashboard can be tried end to end on a laptop.
 
@@ -68,7 +68,9 @@ async function connect(): Promise<Query> {
       for (const stmt of s.split(";").map((x) => x.trim()).filter(Boolean)) await sql.query(stmt);
     };
   } else if (process.env.NODE_ENV !== "production") {
-    const { PGlite } = await import("@electric-sql/pglite");
+    // Dev only. Imported through a variable so the Cloudflare bundler never pulls it into the Worker.
+    const pglite = "@electric-sql/pglite";
+    const { PGlite } = (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ pglite)) as typeof import("@electric-sql/pglite");
     const db = new PGlite(".pglite");
     q = async (text, params) => (await db.query<Row>(text, params ?? [])).rows;
     exec = (s) => db.exec(s);
