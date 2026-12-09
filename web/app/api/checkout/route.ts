@@ -4,21 +4,16 @@ import { DbOff, dbConfigured } from "@/lib/db";
 import { createPayment, MollieOff, mollieConfigured } from "@/lib/mollie";
 import { attachPayment, createOrder, unavailable, type Customer } from "@/lib/orders";
 import { clientIp, envBroken, limited, readJson, sameOrigin, security } from "@/lib/security";
-import { COUNTRIES, mollieAmount, priceCart, shippingFor } from "@/lib/shop";
-
-const str = (v: unknown, max = 120) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+import { mollieAmount, priceCart, shippingFor } from "@/lib/shop";
+import { currentCustomer, saveAddress } from "@/lib/customers";
+import { discountFor, findCoupon, normCode, reserveCoupon, releaseCoupon } from "@/lib/coupons";
+import { normEmail, readAddress, validEmail } from "@/lib/validate";
 
 function readCustomer(raw: unknown): Customer | null {
-  const r = (raw ?? {}) as Record<string, unknown>;
-  const c: Customer = {
-    firstName: str(r.firstName, 60), lastName: str(r.lastName, 60), email: str(r.email, 120), phone: str(r.phone, 30),
-    street: str(r.street), postal: str(r.postal, 12), city: str(r.city, 80), country: str(r.country, 2).toUpperCase(),
-  };
-  if (!c.firstName || !c.lastName || !c.street || !c.postal || !c.city) return null;
-  if (!/^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]{2,}$/.test(c.email)) return null;
-  if (/[<>\u0000-\u001f]/.test(`${c.firstName}${c.lastName}${c.street}${c.postal}${c.city}`)) return null;
-  if (!COUNTRIES.some((x) => x.code === c.country)) return null;
-  return c;
+  const a = readAddress(raw);
+  const email = normEmail((raw as Record<string, unknown> | null)?.email);
+  if (!a || !validEmail(email)) return null;
+  return { ...a, email };
 }
 
 // Mollie wants phone numbers in E.164; anything else is left out rather than rejected.
@@ -47,7 +42,16 @@ export async function POST(req: NextRequest) {
   if (envBroken() || !dbConfigured() || !mollieConfigured()) return Response.json({ error: "off" }, { status: 503 });
 
   const shipping = shippingFor(c.country);
-  const total = cart.subtotal + shipping;
+  // The discount is worked out here from the coupon in our database; the browser's idea of it is ignored.
+  const code = normCode(body?.coupon);
+  let coupon: { code: string; percent: number } | null = null;
+  if (code) {
+    coupon = await findCoupon(code).catch(() => null);
+    if (!coupon) return Response.json({ error: "coupon" }, { status: 422 });
+  }
+  const discount = coupon ? discountFor(cart.subtotal, coupon.percent) : 0;
+  const total = Math.round((cart.subtotal - discount + shipping) * 100) / 100;
+  const customer = await currentCustomer().catch(() => null);
   const ref = `EBS-${Date.now().toString(36).toUpperCase()}`;
   const origin = process.env.SITE_URL ?? req.nextUrl.origin;
   const local = /localhost|127\.0\.0\.1/.test(origin);
@@ -64,6 +68,12 @@ export async function POST(req: NextRequest) {
     unitPrice: { currency: "EUR", value: mollieAmount(i.p.price) },
     totalAmount: { currency: "EUR", value: mollieAmount(i.total) },
   }));
+  if (discount > 0) {
+    lines.push({
+      type: "discount", description: `${lang === "nl" ? "Korting" : "Discount"} ${coupon!.code}`, quantity: 1, sku: "discount",
+      unitPrice: { currency: "EUR", value: `-${mollieAmount(discount)}` }, totalAmount: { currency: "EUR", value: `-${mollieAmount(discount)}` },
+    });
+  }
   if (shipping > 0) {
     lines.push({
       type: "shipping_fee", description: lang === "nl" ? "Verzending" : "Shipping", quantity: 1, sku: "shipping",
@@ -74,8 +84,10 @@ export async function POST(req: NextRequest) {
   try {
     const gone = await unavailable(cart.items.map((i) => ({ slug: i.p.slug, qty: i.qty })));
     if (gone) return Response.json({ error: "stock", slug: gone.slug }, { status: 409 });
+    // Hold the coupon for this order; if another order grabbed it first, the code is no longer valid.
+    if (coupon && !(await reserveCoupon(coupon.code, ref))) return Response.json({ error: "coupon" }, { status: 422 });
     await createOrder({
-      ref, lang, customer: c, subtotal: cart.subtotal, shipping, total,
+      ref, lang, customer: c, subtotal: cart.subtotal, discount, couponCode: coupon?.code ?? null, customerId: customer?.id ?? null, shipping, total,
       items: cart.items.map((i) => ({ slug: i.p.slug, name: i.p.name, qty: i.qty, price: i.p.price })),
     });
     const payment = await createPayment({
@@ -93,8 +105,10 @@ export async function POST(req: NextRequest) {
     const checkoutUrl = payment._links.checkout?.href;
     if (!checkoutUrl) throw new Error("no checkout link");
     await attachPayment(ref, payment.id);
+    if (customer && body?.saveAddress === true) await saveAddress(customer.id, { ...c, phone: c.phone ?? "" }, false).catch((e) => console.error("[address]", e));
     return Response.json({ id: payment.id, ref, checkoutUrl });
   } catch (e) {
+    if (coupon) await releaseCoupon(ref).catch(() => {});
     if (e instanceof MollieOff || e instanceof DbOff) return Response.json({ error: "off" }, { status: 503 });
     console.error("[checkout]", e);
     return Response.json({ error: "server" }, { status: 502 });

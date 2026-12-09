@@ -3,6 +3,8 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { dicts, catHref, homeHref, type Lang } from "@/lib/i18n";
+import { acct } from "@/lib/account-i18n";
+import { SHOP_OPEN } from "@/lib/shop";
 import { categories, ETSY_SHOP, type Category } from "@/lib/products";
 import { CartButton, CartDrawer } from "./cart";
 
@@ -56,6 +58,7 @@ export function Header({ lang, current, altHref }: { lang: Lang; current?: Categ
             <a className="btn btn-primary" href={ETSY_SHOP}>
               {d.shopOnEtsy}
             </a>
+            {SHOP_OPEN && <a className="acct-link" href={`${d.base}/account/`}>{acct[lang].account}</a>}
             <CartButton lang={lang} />
           </div>
         </div>

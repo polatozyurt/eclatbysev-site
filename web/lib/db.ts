@@ -57,6 +57,68 @@ create table if not exists rate_hits (
   at timestamptz not null default now()
 );
 create index if not exists rate_hits_key on rate_hits (key, at);
+create table if not exists customers (
+  id serial primary key,
+  email text unique not null,
+  first_name text not null default '',
+  last_name text not null default '',
+  pw_hash text not null,
+  created_at timestamptz not null default now()
+);
+create table if not exists customer_sessions (
+  token_hash text primary key,
+  customer_id integer not null references customers(id) on delete cascade,
+  expires_at timestamptz not null
+);
+create index if not exists customer_sessions_cust on customer_sessions (customer_id);
+create table if not exists password_resets (
+  token_hash text primary key,
+  customer_id integer not null references customers(id) on delete cascade,
+  expires_at timestamptz not null
+);
+create table if not exists addresses (
+  id serial primary key,
+  customer_id integer not null references customers(id) on delete cascade,
+  first_name text not null,
+  last_name text not null,
+  phone text not null default '',
+  street text not null,
+  postal text not null,
+  city text not null,
+  country text not null,
+  is_default boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists addresses_cust on addresses (customer_id);
+create table if not exists settings (
+  key text primary key,
+  value text not null
+);
+create table if not exists subscribers (
+  id serial primary key,
+  email text unique not null,
+  lang text not null default 'en',
+  status text not null default 'pending',
+  confirm_token text not null,
+  unsub_token text not null,
+  consent_at timestamptz not null default now(),
+  confirmed_at timestamptz,
+  unsubscribed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create table if not exists coupons (
+  code text primary key,
+  email text unique,
+  percent integer not null,
+  created_at timestamptz not null default now(),
+  reserved_ref text,
+  reserved_at timestamptz,
+  redeemed_at timestamptz,
+  redeemed_ref text
+);
+alter table orders add column if not exists customer_id integer;
+alter table orders add column if not exists discount numeric(10,2) not null default 0;
+alter table orders add column if not exists coupon_code text;
 `;
 
 let ready: Promise<Query> | null = null;

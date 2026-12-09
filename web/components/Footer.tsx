@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { acct } from "@/lib/account-i18n";
 import { dicts, catHref, homeHref, type Lang } from "@/lib/i18n";
 import { legalHref } from "@/lib/legal";
 import { SHOP_OPEN } from "@/lib/shop";
@@ -34,6 +35,7 @@ export function Footer({ lang }: { lang: Lang }) {
               <li><a href={legalHref(lang, "shipping")}>{f.shipping}</a></li>
               <li><a href={legalHref(lang, "terms")}>{f.terms}</a></li>
               <li><a href={legalHref(lang, "privacy")}>{f.privacy}</a></li>
+              {SHOP_OPEN && <li><a href={`${d.base}/account/`}>{acct[lang].account}</a></li>}
             </ul>
           </div>
           <div>

@@ -276,3 +276,41 @@ footer .legal{margin-top:48px;padding-top:20px;border-top:1px solid #3A2F27;disp
 .legal-doc ul{padding-left:1.2em;margin:8px 0}
 .legal-doc li{margin:4px 0}
 .legal-doc a{color:var(--gold-text)}
+
+/* accounts, newsletter popup, coupon */
+.acct{padding:clamp(28px,4vw,56px) 0 clamp(56px,8vw,96px);max-width:760px}
+.acct.narrow{max-width:460px}
+.acct h1{font-size:clamp(40px,5vw,60px);margin-bottom:24px}
+.acct h2{font-size:30px;margin:0 0 14px}
+.acct section{border-top:1px solid var(--line);margin-top:36px;padding-top:28px}
+.acct .fields.one{grid-template-columns:1fr;margin-bottom:18px}
+.acct .alt{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:18px 0;font-size:15px}
+.acct .alt a,.acct a{color:var(--gold-text)}
+.acct .btn{color:inherit}.acct .btn-primary{color:var(--on-gold)}
+.muted{color:var(--muted)}.small{font-size:14px}
+.wide{width:100%}
+.ok-note{padding:14px 16px;background:color-mix(in srgb,var(--gold) 14%,var(--raised));border-left:2px solid var(--gold);margin-bottom:18px;font-size:15px}
+.linklike{background:none;border:0;padding:0;font:inherit;color:var(--gold-text);text-decoration:underline;cursor:pointer;min-height:44px}
+.addr-list,.orders{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:14px}
+.addr-list li,.orders li{background:var(--raised);border:1px solid var(--line);padding:16px 18px}
+.addr-list address{font-style:normal;line-height:1.6}
+.row-btns{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.addr-form .row-btns{gap:12px;margin-top:18px}
+.tag{display:inline-block;margin-left:8px;padding:0 8px;font:500 11px/20px var(--sans);letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--gold);color:var(--gold-text);font-style:normal}
+.acct-line{margin:0 0 18px}
+.acct-link{font:500 12px var(--sans);letter-spacing:.14em;text-transform:uppercase;text-decoration:none;padding:0 6px;display:inline-flex;align-items:center;min-height:42px}
+.acct-link:hover{color:var(--gold-text)}
+.coupon-row{display:flex;gap:10px;align-items:flex-start}.coupon-row .field{flex:1}
+.coupon-row .btn{min-height:48px;padding:0 20px}
+.coupon-on{margin:0;font-size:15px}
+.coupon-code{display:inline-block;border:1px dashed var(--gold);padding:14px 26px;font:600 22px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;margin:8px 0}
+.nl-back{position:fixed;inset:0;z-index:200;background:rgba(26,21,18,.55);display:grid;place-items:center;padding:16px;animation:nlfade .35s ease both}
+.nl-box{position:relative;width:min(460px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);padding:36px 32px 28px;animation:nlrise .5s cubic-bezier(.2,.7,.2,1) both}
+.nl-box h2{font-size:clamp(30px,6vw,40px);margin-bottom:12px}
+.nl-box .field input{width:100%}
+.nl-x{position:absolute;top:6px;right:8px;width:44px;height:44px;background:none;border:0;font-size:28px;line-height:1;color:var(--muted);cursor:pointer}
+.nl-x:hover{color:var(--ink)}
+.nl-no{display:block;margin:10px auto 0;font-size:14px;color:var(--muted)}
+@keyframes nlfade{from{opacity:0}}
+@keyframes nlrise{from{opacity:0;transform:translateY(16px)}}
+@media(prefers-reduced-motion:reduce){.nl-back,.nl-box{animation:none}}
